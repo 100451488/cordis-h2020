@@ -1,0 +1,28 @@
+{
+  "seed": 42,
+  "phase": 1,
+  "mode": "prepare",
+  "paths": {
+    "projects": "data/raw/projects.xlsx",
+    "scivoc": "data/raw/SciVocCodes.xlsx",
+    "processed": "data/processed",
+    "tables": "results/tables",
+    "runs": "results/runs"
+  },
+  "labels": {
+    "rule": "first_valid_level2",
+    "version": "first_valid_level2_v1",
+    "audit_rule": "first_code_only"
+  },
+  "summary_short_max_words": 3,
+  "planned_not_implemented": {
+    "split": {
+      "train": 0.7,
+      "val": 0.15,
+      "test": 0.15,
+      "duplicate_policy": "keep_normalized_summary_groups_together"
+    },
+    "selection_metric": "macro_f1_validation",
+    "transformer_model": "distilbert/distilbert-base-uncased"
+  }
+}

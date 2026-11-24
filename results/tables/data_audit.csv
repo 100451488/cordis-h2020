@@ -1,0 +1,13 @@
+metric,observed
+projects_rows,35378
+scivoc_rows,1013
+taxonomy_missing_code,3
+first_valid_level2_rows,31982
+first_code_only_rows,31951
+recovered_rows,31
+excluded_rows,3396
+classes_l2,39
+classes_l1,6
+empty_summaries,0
+short_summaries_at_most_3_words,2
+extra_duplicate_summaries_strip,21

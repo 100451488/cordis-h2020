@@ -38,14 +38,17 @@ Codex preparó una implementación de fase 1 y comprobó:
 - 36 pruebas con datos sintéticos.
 - Cinco celdas de código del notebook en un kernel nuevo.
 
-Ese código aún debe incorporarse a este repositorio mediante una PR.
-Estos documentos, por sí solos, no contienen la implementación.
+La implementación de fase 1 se ha incorporado a la rama setup/fase1
+y está pendiente de revisión mediante PR. En el entorno de Darío se
+han ejecutado las seis pruebas que acompañan a esta implementación.
 
 No se han entrenado modelos ni generado particiones reales.
 
-La transferencia de H2020.zip quedó bloqueada por superar 32 MiB.
-Los conteos de 31.982 proyectos, 39 clases, 6 raíces y 31 casos
-discrepantes proceden de la guía y siguen pendientes de verificar.
+Los Excel se han procesado localmente, sin subirlos al repositorio.
+Se han comprobado 31.982 proyectos con etiqueta válida, 39 clases
+de nivel 2 y 6 raíces de nivel 1. La comparación con la regla de
+usar solo el primer código identifica 31 proyectos recuperados.
+La explicación está en docs/DISCREPANCIA_ETIQUETAS.md.
 
 ## Primera reunión
 
@@ -147,3 +150,30 @@ Registrar después de realizar el trabajo:
 | Pendiente | — | — | — | — | — |
 
 Cada integrante debe poder defender también las decisiones comunes.
+
+## Reproducción de la fase 1
+
+Se ha ejecutado con Python 3.12.16 en el entorno conda cordis.
+Las versiones comprobadas de las bibliotecas están en requirements.txt.
+La instalación se ha comprobado en un entorno conda nuevo en Windows. También se ha regenerado y verificado la tabla en una carpeta temporal.
+
+1. Obtener projects.xlsx y SciVocCodes.xlsx por el canal del equipo.
+2. Colocarlos en data/raw/. No añadirlos a Git.
+3. Desde la raíz del proyecto, ejecutar:
+
+    python -m unittest discover -s tests -v
+    python -m src.phase1
+    python -m src.load_prepared
+    python tests/check_notebook.py
+
+src.phase1 genera los datos preparados y auditorías locales.
+src.load_prepared comprueba el manifiesto antes de cargar la tabla.
+La prueba del notebook lo ejecuta en memoria y no guarda sus salidas.
+
+Los archivos por proyecto se guardan en data/processed/, excluido de Git.
+Las tablas agregadas se guardan en results/tables/.
+
+La fase 1 queda pendiente de revisión por Sandra. Se han ejecutado
+seis pruebas, incluida una de integración sintética, y se ha
+comprobado la instalación en un entorno nuevo en Windows.
+No hay particiones ni modelos entrenados.

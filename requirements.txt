@@ -1,0 +1,10 @@
+# Versiones comprobadas en el entorno cordis de Darío.
+# Python utilizado: 3.12.16
+# Instalación comprobada en un entorno conda nuevo en Windows.
+
+numpy==2.5.4
+pandas==3.1.0
+openpyxl==3.1.5
+nbformat==5.11.1
+nbclient==0.11.0
+ipykernel==7.3.0

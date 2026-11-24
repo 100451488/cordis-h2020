@@ -133,3 +133,40 @@ pruebas de integración y obtener la revisión de Sandra.
 
 Pendiente: revisión de Sandra y resolución de sus comentarios.
 No se han creado particiones ni entrenado modelos.
+
+
+## Particiones de fase 2
+
+- Asignación generada con semilla 42: train 22.388, val 4.799,
+  test 4.795 proyectos.
+- Los 31.982 IDs aparecen una sola vez; no se separan grupos de
+  resúmenes duplicados y las 39 clases aparecen en las tres partes.
+- Se repararon 10 grupos; hay 3 grupos con etiquetas L2 distintas.
+- Clase minoritaria 41: soporte 6/2/1 en train/val/test.
+- Se reprodujo la asignación en otro proceso.
+- Se corrigió una comparación entre tipos str y string de pandas;
+  los archivos regenerados coincidieron con el respaldo.
+- 14 pruebas correctas, incluida una integración sintética.
+- SciPy 1.18.1 y Scikit-learn 1.9.1 comprobados en cordis.
+- No se han entrenado modelos ni evaluado resultados predictivos.
+
+La asignación y su manifiesto son locales y están ignorados por Git.
+Sigue pendiente la revisión de Héctor. La fase 2 también necesita
+exploración y baseline antes de darse por cerrada.
+
+
+## Comprobaciones previas a la PR de particiones
+
+- 17 pruebas automatizadas correctas en el entorno cordis de Darío.
+- La prueba de integración comprueba la creación y lectura de la
+  partición, el rechazo de una asignación alterada y el tratamiento
+  de una tabla agregada existente, tanto correcta como incorrecta.
+- La huella canónica de 31.982 asignaciones coincide con la registrada
+  en docs/PARTICIONES.md.
+- Se actualizó y verificó el manifiesto después de la corrección para
+  aceptar una tabla de soporte ya presente en un clon.
+- La asignación y sus auditorías no cambiaron.
+
+Pendiente: revisión de Héctor y comprobación en su propio entorno.
+La fase 2 también requiere exploración y baseline antes de cerrarse.
+No hay modelos entrenados ni resultados predictivos de test.

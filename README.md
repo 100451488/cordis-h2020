@@ -1,0 +1,149 @@
+# CORDIS — clasificación temática de proyectos H2020
+
+Proyecto final de Tratamiento de Datos.
+
+## Objetivo
+
+Clasificar proyectos de investigación a partir de su resumen `summary`,
+asignando una categoría principal de segundo nivel de EuroSciVoc.
+
+Compararemos:
+- TF-IDF, Word2Vec y embeddings contextuales congelados.
+- Regresión logística y una red propia en PyTorch.
+- Un Transformer adaptado mediante fine-tuning.
+
+Incluiremos evaluación de nivel 1, macro-F1, métricas por clase,
+incertidumbre y análisis de errores. La extensión prevista compara
+texto, metadatos y su combinación.
+
+## Equipo
+
+| Persona | Responsabilidad principal | Revisión de otros bloques |
+| --- | --- | --- |
+| Darío | GitHub, datos, etiquetas, particiones y protocolo | TF-IDF, extensión y evaluación |
+| Sandra | TF-IDF, Word2Vec, regresión logística y baseline | Etiquetas y fine-tuning |
+| Héctor | Red PyTorch y fine-tuning con Luis | Particiones y representaciones densas |
+| Luis | Contexto congelado, metadatos e integración del informe | MLP y ejecución reproducible |
+
+Darío conserva el puesto de coordinación.
+Los otros tres puestos se asignaron aleatoriamente.
+
+Cada persona programa, revisa y documenta sus bloques.
+Luis integra el informe, pero no escribe por los demás.
+Darío coordina las integraciones, pero no aprueba sus propias PR.
+
+## Punto de partida real
+
+Codex preparó una implementación de fase 1 y comprobó:
+- 36 pruebas con datos sintéticos.
+- Cinco celdas de código del notebook en un kernel nuevo.
+
+Ese código aún debe incorporarse a este repositorio mediante una PR.
+Estos documentos, por sí solos, no contienen la implementación.
+
+No se han entrenado modelos ni generado particiones reales.
+
+La transferencia de H2020.zip quedó bloqueada por superar 32 MiB.
+Los conteos de 31.982 proyectos, 39 clases, 6 raíces y 31 casos
+discrepantes proceden de la guía y siguen pendientes de verificar.
+
+## Primera reunión
+
+1. Leer completos el enunciado oficial y la guía.
+2. Compartir los nombres de usuario de GitHub.
+3. Darío crea el repositorio e invita a los demás.
+4. Todos aceptan la invitación y clonan el repositorio.
+5. Incorporar y revisar el código inicial de fase 1.
+6. Conseguir los Excel originales por un canal fuera de GitHub.
+7. Ejecutar la preparación y revisar sus auditorías.
+
+No atribuir a un estudiante como implementación original el código
+inicial generado con asistencia. Registrar lo que cada persona
+realmente revise, corrija, ejecute y amplíe.
+
+## Hoja de ruta común
+
+| Fase | Responsable | Condición para cerrar |
+| --- | --- | --- |
+| 1. Datos y etiquetas | Darío; revisa Sandra | Datos reales auditados, parseo revisado y discrepancia explicada |
+| 2. Exploración y partición | Darío, con Luis y Sandra | Una partición común, duplicados juntos y clases presentes |
+| 3. TF-IDF + LR | Sandra; revisa Darío | Ajuste con train y selección por macro-F1 de validación |
+| 4. Word2Vec y contexto | Sandra y Luis; revisa Héctor | IDs alineados, OOV y truncamiento documentados |
+| 5. Red PyTorch | Héctor; revisa Luis | Adaptación DL2 y mejor checkpoint elegido con validación |
+| 6. Fine-tuning | Héctor y Luis; revisa Sandra | Actualización real del encoder y ejecución completa documentada |
+| 7. Extensión | Luis, con Sandra; revisa Darío | Texto, metadatos y combinación seleccionados en validación |
+| 8. Evaluación | Darío coordina; todos aportan | Selección L1/L2/extensión cerrada antes de abrir test |
+| 9. Informe y defensa | Todos; Luis integra | Resultados visibles, reproducción y contribuciones reales |
+
+El control de nivel 1 debe entrenarse y seleccionarse antes de
+consultar resultados de test. No basta con convertir predicciones
+de nivel 2 a sus raíces.
+
+## Reglas comunes
+
+- Usar exclusivamente `summary` como entrada del problema básico.
+- Conservar las columnas originales y los nombres acordados.
+- Mantener una única partición para todas las comparaciones.
+- Conservar juntos los resúmenes duplicados.
+- Ajustar vocabularios, IDF, Word2Vec, escaladores e imputaciones
+  exclusivamente con entrenamiento.
+- Seleccionar hiperparámetros y checkpoints con validación.
+- Reservar test hasta cerrar todas las selecciones.
+- Distinguir código escrito, pruebas cortas y experimentos completos.
+- No subir Excel, corpus, apuntes, pesos ni credenciales.
+- Guardar configuraciones, versiones, semillas y evidencias.
+- Actualizar ESTADO_PROYECTO.md y DECISIONES.md al cerrar cada fase.
+
+## Coordinación de archivos
+
+Darío integra:
+- notebooks/01_datos.ipynb
+- config.json
+- estado, decisiones y particiones
+
+Sandra integra:
+- notebooks/02_representaciones_modelos.ipynb
+- funciones clásicas de representación y regresión logística
+
+Héctor integra:
+- entrenamiento PyTorch
+- notebooks/03_finetuning.ipynb
+
+Luis integra:
+- extracción contextual y metadatos
+- notebooks/04_evaluacion_extension.ipynb
+- formato final del README
+
+Cuando dos personas modifican el mismo módulo, acuerdan funciones,
+integran cambios pequeños y actualizan su rama antes de continuar.
+No mantienen versiones completas incompatibles.
+
+## Calendario orientativo
+
+- 19–21 noviembre: arranque y datos.
+- 22–23 noviembre: exploración y partición.
+- 24–25 noviembre: TF-IDF y regresión logística.
+- 26–28 noviembre: Word2Vec y contexto congelado.
+- 29 noviembre–1 diciembre: red PyTorch.
+- 2–4 diciembre: fine-tuning.
+- 5–6 diciembre: extensión.
+- 7–8 diciembre: control L1 y evaluación final.
+- 9–10 diciembre: informe y reproducción.
+- 11 diciembre: revisión y entrega.
+
+Según el enunciado, la entrega termina el 11 de diciembre de 2026
+a las 23:59. Comprobar cambios en Aula Global.
+
+Las fechas son objetivos, no trabajo ya realizado.
+Si hay retrasos, reducir búsquedas antes de mirar test, sin omitir
+requisitos básicos.
+
+## Contribuciones
+
+Registrar después de realizar el trabajo:
+
+| Fecha | Persona | Trabajo realizado | PR/commit | Comprobación | Revisor |
+| --- | --- | --- | --- | --- | --- |
+| Pendiente | — | — | — | — | — |
+
+Cada integrante debe poder defender también las decisiones comunes.

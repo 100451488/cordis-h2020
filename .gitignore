@@ -1,0 +1,29 @@
+# Datos originales y derivados
+data/raw/*
+!data/raw/.gitkeep
+data/processed/
+data/splits/
+*.xlsx
+*.zip
+
+# Material docente
+materials/
+*.pdf
+
+# Modelos y predicciones
+artifacts/
+results/predictions/
+*.pt
+*.pth
+*.safetensors
+
+# Entornos y archivos temporales
+.venv/
+venv/
+.env
+.env.*
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.DS_Store
+__MACOSX/

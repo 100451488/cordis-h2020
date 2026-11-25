@@ -1,0 +1,40 @@
+label_code_l2,label_name_l2,train,val,test,total
+101,sociology,983,211,211,1405
+103,media and communications,29,6,6,41
+105,educational sciences,96,21,20,137
+107,languages and literature,218,47,46,311
+109,arts,136,29,29,194
+111,"philosophy, ethics and religion",165,35,35,235
+113,history and archaeology,239,51,52,342
+115,other humanities,45,10,9,64
+33,health sciences,431,92,93,616
+35,basic medicine,1340,287,287,1914
+37,medical biotechnology,495,106,106,707
+39,clinical medicine,1322,283,283,1888
+41,other medical sciences,6,2,1,9
+43,physical sciences,1830,392,391,2613
+45,earth and related environmental sciences,713,153,153,1019
+47,computer and information sciences,2039,437,436,2912
+49,biological sciences,2425,519,520,3464
+51,mathematics,651,139,139,929
+53,chemical sciences,1110,238,238,1586
+57,medical engineering,90,20,19,129
+59,other engineering and technologies,155,33,33,221
+61,industrial biotechnology,67,14,14,95
+63,materials engineering,667,143,145,955
+65,chemical engineering,91,20,19,130
+67,environmental engineering,1415,304,304,2023
+69,nanotechnology,175,38,37,250
+71,environmental biotechnology,21,5,4,30
+73,"electrical engineering, electronic engineering, information engineering",1336,286,287,1909
+75,mechanical engineering,396,86,85,567
+77,civil engineering,221,47,48,316
+79,agricultural biotechnology,23,5,5,33
+81,"agriculture, forestry, and fisheries",321,68,69,458
+83,animal and dairy science,92,20,20,132
+87,veterinary sciences,17,4,3,24
+89,law,103,22,22,147
+91,economics and business,1327,284,284,1895
+93,psychology,201,43,43,287
+97,political sciences,593,127,127,847
+99,social geography,804,172,172,1148

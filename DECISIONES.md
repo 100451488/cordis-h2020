@@ -27,3 +27,17 @@ La lectura de Excel y JSON produjo unidades internas diferentes para
 las fechas. Se compararon en datetime64[ns] sin modificar los archivos.
 Los valores coincidieron en todos los proyectos preparados. Si cambia
 el formato de guardado, repetir la comprobación de las 19 columnas.
+
+
+## Semilla y partición común
+
+Se utiliza la semilla 42 porque la guía la propone como valor inicial.
+No tiene una propiedad estadística especial y no se eligió según el
+rendimiento de modelos. Su función es hacer repetibles las decisiones
+aleatorias bajo los mismos datos, código y versiones.
+
+La división inicial es estratificada por nivel 2 y después se reparan
+los grupos de resúmenes duplicados con un criterio determinista de
+desviación de soportes y tamaños. Cambiar la semilla, la normalización
+de grupos, la regla de etiquetas o el método invalida las particiones
+y los experimentos que dependan de ellas.

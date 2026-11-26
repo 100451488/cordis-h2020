@@ -119,3 +119,35 @@ una división distinta silenciosamente.
 Estas instrucciones se han preparado para la revisión. La reproducción
 en el ordenador de otro miembro y en otros sistemas aún no se ha
 comprobado.
+
+
+## Soporte de proyectos y grupos por clase
+
+La tabla agregada `results/tables/group_support_by_split.csv` contiene,
+para cada clase de nivel 2 y partición, el número de proyectos y el
+número de grupos distintos de resúmenes.
+
+Los grupos se cuentan dentro de cada clase. Como un mismo resumen puede
+aparecer en proyectos con etiquetas distintas, no se deben sumar los
+grupos de diferentes clases como si fueran necesariamente grupos globales
+distintos.
+
+Comprobaciones con la partición real:
+
+- 39 clases y 31.982 proyectos en total.
+- Los soportes de proyectos coinciden con
+  `results/tables/class_support_by_split.csv`.
+- Todas las clases tienen al menos un grupo en cada partición.
+- Una clase tiene un único grupo en test: `other medical sciences`,
+  código 41. Su soporte es 6 proyectos en train, 2 en validación y
+  1 en test. Su métrica por clase será muy sensible a ese único caso.
+- No se han calculado predicciones ni métricas predictivas de test.
+
+El informe se genera con:
+
+    python -m src.group_support
+
+El programa verifica primero la partición y guarda también un registro
+de ejecución en `results/runs/group_support_manifest.json`. No sobrescribe
+resultados existentes: si ya están presentes, revisar su procedencia
+antes de repetir la ejecución.

@@ -170,3 +170,21 @@ exploración y baseline antes de darse por cerrada.
 Pendiente: revisión de Héctor y comprobación en su propio entorno.
 La fase 2 también requiere exploración y baseline antes de cerrarse.
 No hay modelos entrenados ni resultados predictivos de test.
+
+
+## Auditoría de soporte por grupos
+
+En la rama feat/dario-soporte-grupos se ha añadido una auditoría
+agregada de proyectos y grupos por clase y partición.
+
+- La huella canónica coincidió con la partición común antes de ejecutar.
+- Se generaron la tabla de 39 clases y el registro de ejecución.
+- Los soportes de proyectos coinciden con la tabla anterior.
+- Una clase tiene un único grupo en test: código 41, con soporte 6/2/1.
+- 21 pruebas automatizadas correctas, incluidas cuatro nuevas con datos
+  sintéticos para el soporte por grupos.
+- Se verificaron las huellas de tabla, código y asignación.
+- No se han entrenado modelos ni calculado métricas predictivas de test.
+
+Pendiente: revisión de la PR. La fase 2 continúa abierta: Luis trabaja
+en exploración y Sandra en el baseline según el reparto acordado.

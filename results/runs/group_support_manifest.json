@@ -1,0 +1,22 @@
+{
+  "created_utc": "2026-11-26T07:12:43.318793+00:00",
+  "purpose": "soporte_agregado_por_clase_y_grupos",
+  "project_count": 31982,
+  "class_count_l2": 39,
+  "split_canonical_sha256": "ead4a3403dd956317f73ea7031b5341cd8b91f8d58b0a7b54d736ef6f98f7460",
+  "config_sha256": "22cde8544c458007051f1f7f14087d009c57a41fb69cadc655af6c8527f28cb5",
+  "code_sha256": {
+    "src/group_support.py": "e187a8b69d2f717bdc355e1c6340f10ffb531fdbb801b07ad87dc90b7639dd71",
+    "src/load_splits.py": "ae985256141b09376f08536f382272e31390df3d46c53dc7911ef8f028063449"
+  },
+  "output_sha256": "64f4d3d37cb77559ba247f9fe20fda4727619fcccad7a47194c8af7d6ffab5e6",
+  "versions": {
+    "python": "3.12.16",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "scipy": "1.18.1",
+    "scikit_learn": "1.9.1"
+  },
+  "models_trained": 0,
+  "predictive_test_metrics_calculated": false
+}

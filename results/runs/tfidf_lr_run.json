@@ -1,0 +1,56 @@
+{
+  "task": "T06 TF-IDF + LR",
+  "selection": "max macro-F1 en validación",
+  "test_used": false,
+  "seed": 42,
+  "n_train": 22388,
+  "n_val": 4799,
+  "tfidf_fixed": {
+    "min_df": 5,
+    "max_df": 0.5,
+    "sublinear_tf": true
+  },
+  "grid": {
+    "ngram_range": [
+      "(1, 1)",
+      "(1, 2)"
+    ],
+    "class_weight": [
+      "None",
+      "balanced"
+    ],
+    "C": [
+      "1.0",
+      "10.0",
+      "100.0"
+    ]
+  },
+  "best": {
+    "config": 11,
+    "ngram_range": "1-2",
+    "class_weight": "balanced",
+    "C": 10.0,
+    "vocab_size": 111104,
+    "val_accuracy": 0.5291,
+    "val_macro_f1": 0.3991,
+    "val_weighted_f1": 0.5257,
+    "val_balanced_accuracy": 0.3925,
+    "n_iter": 117,
+    "fit_seconds": 101.0
+  },
+  "preprocessing": {
+    "input_sha256": "1f29b7029357a48c19776d589aa2a61d945601829e6b98bc0dc8ba1ba0b7d3ef",
+    "spacy_version": "3.8.18",
+    "model": "en_core_web_sm",
+    "model_version": "3.8.0",
+    "min_token_length": 3,
+    "rules": "lemma_lower, is_alpha, not is_stop, len>=3"
+  },
+  "versions": {
+    "python": "3.12.11",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "scipy": "1.18.1",
+    "scikit_learn": "1.9.1"
+  }
+}

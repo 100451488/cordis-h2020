@@ -8,6 +8,10 @@ Protocolo:
 - Cada configuración se entrena con train y se evalúa en validación.
   La mejor se elige por macro-F1 de validación.
 - No se lee ni se evalúa la partición de test.
+- Reproducibilidad numérica: un solo hilo de cálculo y criterio de
+  convergencia estricto (tol=1e-6). Con la tolerancia por defecto, las
+  configuraciones poco regularizadas (C alto) se detenían en puntos
+  distintos según el ordenador y el número de hilos.
 
 Uso, desde la raíz del proyecto:
 
@@ -29,6 +33,7 @@ import scipy
 import sklearn
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
+from threadpoolctl import threadpool_limits
 from sklearn.metrics import (
     accuracy_score,
     balanced_accuracy_score,
@@ -37,6 +42,11 @@ from sklearn.metrics import (
 )
 
 SEED = 42
+
+# Protocolo de referencia acordado tras la revisión de reproducibilidad.
+LR_TOL = 1e-6
+LR_MAX_ITER = 5000
+N_THREADS = 1
 
 # Parámetros fijos del vectorizador, tomados del Apéndice A del enunciado.
 TFIDF_FIXED = {
@@ -86,7 +96,8 @@ def make_classifier(C, class_weight):
     return LogisticRegression(
         C=C,
         class_weight=class_weight,
-        max_iter=3000,
+        tol=LR_TOL,
+        max_iter=LR_MAX_ITER,
         random_state=SEED,
     )
 
@@ -135,7 +146,8 @@ def run_search(train_docs, y_train, val_docs, y_val, grid, verbose=True):
 
         start = time.perf_counter()
         model = make_classifier(C, class_weight)
-        model.fit(X_train, y_train)
+        with threadpool_limits(limits=N_THREADS):
+            model.fit(X_train, y_train)
         fit_seconds = time.perf_counter() - start
 
         y_pred = model.predict(X_val)
@@ -257,6 +269,8 @@ def main():
         "n_train": len(train_docs),
         "n_val": len(val_docs),
         "tfidf_fixed": TFIDF_FIXED,
+        "logistic_regression": {"tol": LR_TOL, "max_iter": LR_MAX_ITER,
+                                "threads": N_THREADS},
         "grid": {key: [str(value) for value in values]
                  for key, values in GRID.items()},
         "best": best["row"],

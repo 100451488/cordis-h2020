@@ -10,6 +10,11 @@
     "max_df": 0.5,
     "sublinear_tf": true
   },
+  "logistic_regression": {
+    "tol": 1e-06,
+    "max_iter": 5000,
+    "threads": 1
+  },
   "grid": {
     "ngram_range": [
       "(1, 1)",
@@ -31,15 +36,15 @@
     "class_weight": "balanced",
     "C": 10.0,
     "vocab_size": 111104,
-    "val_accuracy": 0.5291,
-    "val_macro_f1": 0.3991,
-    "val_weighted_f1": 0.5257,
-    "val_balanced_accuracy": 0.3925,
-    "n_iter": 117,
-    "fit_seconds": 101.0
+    "val_accuracy": 0.5295,
+    "val_macro_f1": 0.398,
+    "val_weighted_f1": 0.5262,
+    "val_balanced_accuracy": 0.3912,
+    "n_iter": 222,
+    "fit_seconds": 176.2
   },
   "preprocessing": {
-    "input_sha256": "1f29b7029357a48c19776d589aa2a61d945601829e6b98bc0dc8ba1ba0b7d3ef",
+    "input_sha256": "3426f30d1ac0b610c861466e1cd147db822a79c38107267b3023b30d32ffe95b",
     "spacy_version": "3.8.18",
     "model": "en_core_web_sm",
     "model_version": "3.8.0",

@@ -1,34 +1,34 @@
 label_code_l2,label_name_l2,support_val,precision,recall,f1
-49,biological sciences,519,0.6433,0.5665,0.6025
-47,computer and information sciences,437,0.5098,0.5332,0.5213
-43,physical sciences,392,0.5858,0.6097,0.5975
-67,environmental engineering,304,0.5393,0.6316,0.5818
-35,basic medicine,287,0.5482,0.5749,0.5612
-73,"electrical engineering, electronic engineering, information engineering",286,0.5448,0.5524,0.5486
-91,economics and business,284,0.583,0.507,0.5424
-39,clinical medicine,283,0.5546,0.6996,0.6188
-53,chemical sciences,238,0.5094,0.4538,0.48
-101,sociology,211,0.4916,0.4171,0.4513
-99,social geography,172,0.6289,0.5814,0.6042
-45,earth and related environmental sciences,153,0.471,0.4771,0.474
-63,materials engineering,143,0.4839,0.5245,0.5034
+49,biological sciences,519,0.6476,0.5665,0.6043
+47,computer and information sciences,437,0.5143,0.5332,0.5236
+43,physical sciences,392,0.5862,0.6071,0.5965
+67,environmental engineering,304,0.5426,0.6283,0.5823
+35,basic medicine,287,0.5515,0.5784,0.5646
+73,"electrical engineering, electronic engineering, information engineering",286,0.543,0.5524,0.5477
+91,economics and business,284,0.58,0.5106,0.5431
+39,clinical medicine,283,0.5556,0.7067,0.6221
+53,chemical sciences,238,0.5023,0.4496,0.4745
+101,sociology,211,0.4889,0.4171,0.4501
+99,social geography,172,0.6352,0.5872,0.6103
+45,earth and related environmental sciences,153,0.4679,0.4771,0.4725
+63,materials engineering,143,0.4783,0.5385,0.5066
 51,mathematics,139,0.5573,0.5252,0.5407
-97,political sciences,127,0.5,0.5118,0.5058
+97,political sciences,127,0.5039,0.5118,0.5078
 37,medical biotechnology,106,0.5289,0.6038,0.5639
-33,health sciences,92,0.3537,0.3152,0.3333
+33,health sciences,92,0.3614,0.3261,0.3429
 75,mechanical engineering,86,0.4327,0.5233,0.4737
-81,"agriculture, forestry, and fisheries",68,0.3059,0.3824,0.3399
-113,history and archaeology,51,0.3333,0.5882,0.4255
-77,civil engineering,47,0.3333,0.2766,0.3023
-107,languages and literature,47,0.451,0.4894,0.4694
+81,"agriculture, forestry, and fisheries",68,0.2989,0.3824,0.3355
+113,history and archaeology,51,0.3261,0.5882,0.4196
+77,civil engineering,47,0.3611,0.2766,0.3133
+107,languages and literature,47,0.4423,0.4894,0.4646
 93,psychology,43,0.4286,0.3488,0.3846
-69,nanotechnology,38,0.4062,0.3421,0.3714
-111,"philosophy, ethics and religion",35,0.5625,0.5143,0.5373
-59,other engineering and technologies,33,0.3939,0.3939,0.3939
+69,nanotechnology,38,0.3871,0.3158,0.3478
+111,"philosophy, ethics and religion",35,0.5667,0.4857,0.5231
+59,other engineering and technologies,33,0.4,0.3636,0.381
 109,arts,29,0.3636,0.2759,0.3137
 89,law,22,0.5294,0.4091,0.4615
 105,educational sciences,21,0.6316,0.5714,0.6
-83,animal and dairy science,20,0.2941,0.25,0.2703
+83,animal and dairy science,20,0.2778,0.25,0.2632
 57,medical engineering,20,0.4286,0.15,0.2222
 65,chemical engineering,20,0.5,0.1,0.1667
 61,industrial biotechnology,14,0.4545,0.3571,0.4

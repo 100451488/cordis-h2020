@@ -18,3 +18,4 @@ spacy==3.8.18
 
 # T07 (Sandra): Word2Vec.
 gensim==4.4.0
+matplotlib==3.11.2

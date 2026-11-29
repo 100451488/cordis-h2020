@@ -1,0 +1,26 @@
+{
+  "created_utc": "2026-11-29T12:45:49.792373+00:00",
+  "purpose": "exploracion_train_t04",
+  "split_used": "train",
+  "total_project_count": 31982,
+  "train_project_count": 22388,
+  "split_canonical_sha256": "ead4a3403dd956317f73ea7031b5341cd8b91f8d58b0a7b54d736ef6f98f7460",
+  "versions": {
+    "python": "3.14.7",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "scipy": "1.18.1",
+    "scikit_learn": "1.9.1",
+    "matplotlib": "3.11.2"
+  },
+  "output_sha256": {
+    "results/tables/train_class_distribution_l1.csv": "0ce53f7555556d7e9d337ec6cbe982e636b133840ae688d9b4a8209942bcf2e8",
+    "results/tables/train_class_distribution_l2.csv": "66b7d06bbee5ea51ebef80671bcdc4aaff4f3d0c6f9b576327cb40132c90dcd6",
+    "results/tables/train_summary_length_stats.csv": "da252f6fbcb4c4b55a83a9921f13a1e1dffab83c6473d73775b5dc37850a6a25",
+    "results/tables/train_metadata_audit.csv": "349b725195a23452034227936c1f81207004ff974f60eb1e207fbb3a5cd1bb29",
+    "results/figures/train_class_distribution_l1.png": "c580f1220e390ee7e4b3f5d65b46f3428478f7c519ca20876f72704a545cbbca",
+    "results/figures/train_class_distribution_l2.png": "1e20c77c5cdaea8b644d45a9689b81867521028d9a426764fca690c51b8fbda0",
+    "results/figures/train_summary_length_words.png": "85b7b0f911a9a25879c1214987e90e4b9e6db34213abfdb6f25a6e74f72c3a35",
+    "results/figures/train_metadata_overview.png": "b0b4b29b13ad1576f37e057c4296031e3ece73e238409eaeb0df35bbfd2363b6"
+  }
+}

@@ -1,0 +1,2 @@
+projects_train,words_min,words_p50,words_p75,words_p90,words_p95,words_p99,words_max,words_mean,chars_p50,chars_p95,pct_over_256_words,pct_over_384_words
+22388,1,276.0,289.0,300.0,306.0,320.0,587,265.36,1960.0,1999.0,75.4824,0.0715

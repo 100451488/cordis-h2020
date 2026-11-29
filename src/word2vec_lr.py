@@ -25,6 +25,7 @@ Uso, desde la raíz del proyecto:
 """
 
 import argparse
+import hashlib
 import itertools
 import json
 import platform
@@ -181,6 +182,9 @@ def load_or_train(train_tokens, token_signature, verbose=True):
         "gensim_version": gensim.__version__,
         "tokens_signature": token_signature,
         "n_train_docs": len(train_tokens),
+        "train_tokens_sha256": hashlib.sha256(
+            json.dumps(train_tokens, ensure_ascii=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest(),
     }
 
     if MODEL_PATH.is_file() and MODEL_INFO.is_file():
@@ -227,6 +231,7 @@ def main():
     from src.preprocessing import build_or_load_tokens
 
     split_df = load_splits()
+    split_df = split_df.loc[split_df["split"].isin(["train", "val"])]
     tokens, token_signature = build_or_load_tokens(
         split_df["projectID"].astype(str), split_df["summary"]
     )

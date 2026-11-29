@@ -1,0 +1,7 @@
+variable,type,total_rows,null_count,null_pct,negative_count,zero_count,unique_count,min,p50,p95,max
+totalCost,numeric,22388,0,0.0,0,285,11884,0.0,968990.0,7689775.718499998,1329689211.5
+ecMaxContribution,numeric,22388,0,0.0,0,0,11743,3150.0,899173.75,6839206.462499995,678800000.0
+duration_days,numeric,22388,8,0.0357,0,0,657,30.0,1003.0,2098.0,3468.0
+n_countries,numeric,22388,0,0.0,0,0,36,1.0,1.0,10.0,39.0
+coordinatorCountry,categorical,22388,0,0.0,0,0,51,,,,
+fundingScheme,categorical,22388,0,0.0,0,0,60,,,,

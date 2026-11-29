@@ -123,6 +123,7 @@ def main():
     from src.load_splits import load_splits
 
     split_df = load_splits()
+    split_df = split_df.loc[split_df["split"].isin(["train", "val"])]
     tokens, _ = build_or_load_tokens(
         split_df["projectID"].astype(str), split_df["summary"]
     )

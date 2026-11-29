@@ -83,7 +83,10 @@ def evaluate_mlp(
     return {
         "loss": total_loss / n_samples,
         "accuracy": float(accuracy_score(y, y_pred)),
-        "macro_f1": float(f1_score(y, y_pred, average="macro", zero_division=0)),
+        "macro_f1": float(f1_score(
+            y, y_pred, labels=np.arange(logits.shape[1]),
+            average="macro", zero_division=0,
+        )),
         "y_pred": y_pred,
     }
 
@@ -130,16 +133,20 @@ def train_mlp(
     history: list[dict[str, float | int]] = []
 
     n_train = X_train.shape[0]
+    if n_train < 2:
+        raise ValueError("Se necesitan al menos dos proyectos de entrenamiento.")
+    if batch_size < 2:
+        raise ValueError("batch_size debe ser al menos 2 para BatchNorm.")
 
     for epoch in range(1, epochs + 1):
         model.train()
         perm = rng.permutation(n_train)
         running_loss = 0.0
 
-        for start in range(0, n_train, batch_size):
-            idx = perm[start : start + batch_size]
-            if len(idx) < 2:
-                continue
+        # Mantener lotes de al menos dos y próximos a batch_size.
+        requested_batches = (n_train + batch_size - 1) // batch_size
+        n_batches = min(requested_batches, n_train // 2)
+        for idx in np.array_split(perm, n_batches):
 
             xb = _extract_batch(X_train, idx, dev)
             yb = torch.as_tensor(y_train_arr[idx], dtype=torch.long, device=dev)

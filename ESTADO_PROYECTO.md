@@ -23,7 +23,7 @@ Darío entrenó TF-IDF + regresión logística directamente sobre seis raíces L
 | 29 · social sciences | 886 | 0,6434 | 0,6635 |
 | 31 · humanities | 172 | 0,6503 | 0,6307 |
 
-En los 4.799 proyectos de validación, convertir L2 a raíz dio 56 aciertos más y una diferencia de macro-F1 de +0,002261. El modelo directo obtuvo mayor F1 en ciencias agrícolas y humanidades. Son diferencias descriptivas de esta ejecución local. La comparación con las predicciones de referencia de Sandra queda pendiente. El test permanece reservado para la evaluación final.
+En los 4.799 proyectos de validación, convertir L2 a raíz dio 56 aciertos más y una diferencia de macro-F1 de +0,002261. El modelo directo obtuvo mayor F1 en ciencias agrícolas y humanidades. Para estas dos predicciones locales, el bootstrap pareado por grupos de resúmenes (4.793 grupos, 2.000 réplicas, semilla 42) dio un IC percentil del 95 % de −0,010441 a +0,015184 para la diferencia de macro-F1 (L2 convertido a raíz menos L1 directo). El intervalo incluye cero y es compatible con una pequeña ventaja de cualquiera de los dos métodos. La comparación con las predicciones de referencia de Sandra queda pendiente. El test permanece reservado para la evaluación final.
 
 ### Trabajo en curso
 

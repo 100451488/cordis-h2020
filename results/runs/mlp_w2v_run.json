@@ -1,0 +1,21 @@
+{
+  "task": "Fase 5 - TabularMLP sobre Word2Vec (summary + spaCy)",
+  "selection": "max macro-F1 en validación",
+  "test_used": false,
+  "seed": 42,
+  "gpu": "Tesla T4",
+  "n_train": 22388,
+  "n_val": 4799,
+  "best_config": {
+    "features": "sg300_mean",
+    "hidden_dims": "(256, 128)",
+    "dropout": 0.35,
+    "weight_power": 0.65,
+    "weight_decay": 0.001,
+    "best_epoch": 26,
+    "val_macro_f1": 0.3495769709591149,
+    "val_accuracy": 0.45613669514482186
+  },
+  "mapping_file": "results/tables/mlp_label_mapping.json",
+  "predictions_file": "results/predictions/mlp_w2v_val.csv"
+}

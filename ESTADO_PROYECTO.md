@@ -1,5 +1,42 @@
 # Estado del proyecto
 
+## Situación al 30 de noviembre de 2026
+
+Los datos, las etiquetas, la partición, las auditorías y la evaluación común están integrados en main (PR #1–#4). También lo están el baseline L2 de Sandra (#5), TF-IDF + regresión logística (#6) y la exploración de entrenamiento de Luis (#7). El baseline obtuvo macro-F1 0,0050 en validación. Con el protocolo de referencia, Sandra y Darío seleccionaron unigramas y bigramas, pesos balanceados y C=10 para L2. Sandra obtuvo macro-F1 0,3980 y Darío 0,3986, ambos con accuracy 0,5295.
+
+### Control directo L1 y comparación jerárquica de Darío
+
+Darío entrenó TF-IDF + regresión logística directamente sobre seis raíces L1, con 22.388 proyectos de entrenamiento y selección por macro-F1 entre 12 configuraciones. Ganó la configuración 11 (unigramas y bigramas, pesos balanceados, C=10). Para la comparación entrenó localmente la configuración seleccionada para L2, convirtió sus predicciones a raíces con la correspondencia L2 → L1 de entrenamiento y alineó ambas series por projectID.
+
+| Método evaluado sobre las seis raíces | Macro-F1 | Accuracy |
+| --- | ---: | ---: |
+| Baseline L1, raíz mayoritaria 23 | 0,093755 | 0,391332 |
+| TF-IDF directo L1, Darío | 0,633344 | 0,679100 |
+| TF-IDF L2 convertido a L1, Darío | 0,635606 | 0,690769 |
+
+| Raíz | Proyectos de validación | F1 directo | F1 desde L2 |
+| --- | ---: | ---: | ---: |
+| 21 · medical and health sciences | 770 | 0,7297 | 0,7392 |
+| 23 · natural sciences | 1.878 | 0,7045 | 0,7166 |
+| 25 · engineering and technology | 996 | 0,6547 | 0,6677 |
+| 27 · agricultural sciences | 97 | 0,4175 | 0,3960 |
+| 29 · social sciences | 886 | 0,6434 | 0,6635 |
+| 31 · humanities | 172 | 0,6503 | 0,6307 |
+
+En los 4.799 proyectos de validación, convertir L2 a raíz dio 56 aciertos más y una diferencia de macro-F1 de +0,002261. El modelo directo obtuvo mayor F1 en ciencias agrícolas y humanidades. Son diferencias descriptivas de esta ejecución local. La comparación con las predicciones de referencia de Sandra queda pendiente. El test permanece reservado para la evaluación final.
+
+### Trabajo en curso
+
+- Word2Vec + regresión logística de Sandra está en la PR #8, con revisión solicitada a Héctor. Sandra y Darío seleccionaron C=1 sin ponderación de clases.
+- La PR #9 de Héctor presenta resultados de MLP en validación. Los manifiestos registran macro-F1 0,3947 con TF-IDF y 0,3496 con Word2Vec. Luis revisa el modelo. Darío pidió los CSV de predicciones y el código de la ejecución para completar el seguimiento.
+- Siguen pendientes las representaciones contextuales, el fine-tuning, la extensión con metadatos, el cierre de selecciones, la evaluación final y el informe.
+
+[PR #8](https://github.com/100451488/cordis-h2020/pull/8) · [PR #9](https://github.com/100451488/cordis-h2020/pull/9)
+
+## Historial
+
+Las entradas siguientes describen la situación en la fecha de cada comprobación.
+
 ## 24 de noviembre de 2026 — fase 1 en curso
 
 - Repositorio creado en GitHub.

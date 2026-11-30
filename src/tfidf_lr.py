@@ -16,6 +16,7 @@ Protocolo:
 Uso, desde la raíz del proyecto:
 
     python -m src.tfidf_lr            # búsqueda completa (12 configuraciones)
+    python -m src.tfidf_lr --level 1  # control directo de las raíces L1
     python -m src.tfidf_lr --quick    # prueba corta con 2 configuraciones
     python -m src.tfidf_lr --force    # permite sobrescribir resultados
 """
@@ -178,13 +179,13 @@ def run_search(train_docs, y_train, val_docs, y_val, grid, verbose=True):
     return pd.DataFrame(rows), best
 
 
-def per_class_table(y_val, y_pred, labels, names):
+def per_class_table(y_val, y_pred, labels, names, level=2):
     precision, recall, f1, support = precision_recall_fscore_support(
         y_val, y_pred, labels=labels, zero_division=0
     )
     table = pd.DataFrame({
-        "label_code_l2": labels,
-        "label_name_l2": [names.get(label, "") for label in labels],
+        f"label_code_l{level}": labels,
+        f"label_name_l{level}": [names.get(label, "") for label in labels],
         "support_val": support,
         "precision": precision.round(4),
         "recall": recall.round(4),
@@ -199,9 +200,19 @@ def main():
                         help="Prueba corta con 2 configuraciones.")
     parser.add_argument("--force", action="store_true",
                         help="Sobrescribe resultados existentes.")
+    parser.add_argument("--level", type=int, choices=(1, 2), default=2,
+                        help="Nivel de la etiqueta objetivo (por defecto, 2).")
     args = parser.parse_args()
+    code_column = f"label_code_l{args.level}"
+    name_column = f"label_name_l{args.level}"
 
-    outputs = [TABLE_SEARCH, TABLE_PER_CLASS, RUN_LOG, PRED_VAL]
+    table_search, table_per_class, run_log, pred_val = TABLE_SEARCH, TABLE_PER_CLASS, RUN_LOG, PRED_VAL
+    if args.level == 1:
+        table_search = Path("results/tables/tfidf_lr_l1_validation_search.csv")
+        table_per_class = Path("results/tables/tfidf_lr_l1_best_per_class_val.csv")
+        run_log = Path("results/runs/tfidf_lr_l1_run.json")
+        pred_val = Path("results/predictions/tfidf_lr_l1_val.csv")
+    outputs = [table_search, table_per_class, run_log, pred_val]
     if not args.quick and not args.force:
         existing = [str(path) for path in outputs if path.exists()]
         if existing:
@@ -225,8 +236,8 @@ def main():
 
     train_docs = joined(tokens[str(pid)] for pid in train["projectID"])
     val_docs = joined(tokens[str(pid)] for pid in val["projectID"])
-    y_train = train["label_code_l2"].astype(str).to_numpy()
-    y_val = val["label_code_l2"].astype(str).to_numpy()
+    y_train = train[code_column].astype(str).to_numpy()
+    y_val = val[code_column].astype(str).to_numpy()
 
     empty_train = sum(not doc for doc in train_docs)
     empty_val = sum(not doc for doc in val_docs)
@@ -246,23 +257,24 @@ def main():
     for path in outputs:
         path.parent.mkdir(parents=True, exist_ok=True)
 
-    results.to_csv(TABLE_SEARCH, index=False)
+    results.to_csv(table_search, index=False)
 
-    unique_labels = split_df.drop_duplicates("label_code_l2")
-    names = dict(zip(unique_labels["label_code_l2"].astype(str),
-                     unique_labels["label_name_l2"]))
+    unique_labels = split_df.drop_duplicates(code_column)
+    names = dict(zip(unique_labels[code_column].astype(str),
+                     unique_labels[name_column]))
     labels = sorted(set(y_train), key=lambda code: (len(code), code))
-    per_class_table(y_val, best["y_pred"], labels, names).to_csv(
-        TABLE_PER_CLASS, index=False
+    per_class_table(y_val, best["y_pred"], labels, names, args.level).to_csv(
+        table_per_class, index=False
     )
 
     pd.DataFrame({
         "projectID": val["projectID"].astype(str).to_numpy(),
-        "pred_label_code_l2": best["y_pred"],
-    }).to_csv(PRED_VAL, index=False)
+        f"pred_{code_column}": best["y_pred"],
+    }).to_csv(pred_val, index=False)
 
-    RUN_LOG.write_text(json.dumps({
-        "task": "T06 TF-IDF + LR",
+    run_log.write_text(json.dumps({
+        "task": "T06 TF-IDF + LR" if args.level == 2 else "Control directo L1 TF-IDF + LR",
+        "label_level": args.level,
         "selection": "max macro-F1 en validación",
         "test_used": False,
         "seed": SEED,
@@ -284,8 +296,8 @@ def main():
         },
     }, indent=2, ensure_ascii=False), encoding="utf-8")
 
-    print(f"\nGuardado: {TABLE_SEARCH}, {TABLE_PER_CLASS}, {RUN_LOG}")
-    print(f"Predicciones de validación (fuera de Git): {PRED_VAL}")
+    print(f"\nGuardado: {table_search}, {table_per_class}, {run_log}")
+    print(f"Predicciones de validación (fuera de Git): {pred_val}")
     print("No se ha utilizado la partición de test.")
 
 

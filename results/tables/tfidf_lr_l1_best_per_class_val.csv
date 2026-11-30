@@ -1,0 +1,7 @@
+label_code_l1,label_name_l1,support_val,precision,recall,f1
+23,natural sciences,1878,0.7326,0.6784,0.7045
+25,engineering and technology,996,0.6324,0.6787,0.6547
+29,social sciences,886,0.6745,0.6151,0.6434
+21,medical and health sciences,770,0.6841,0.7818,0.7297
+31,humanities,172,0.6134,0.6919,0.6503
+27,agricultural sciences,97,0.3945,0.4433,0.4175

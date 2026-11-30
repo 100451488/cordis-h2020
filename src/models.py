@@ -201,3 +201,37 @@ def train_mlp(
         "best_val_macro_f1": best_val_f1,
         "history": history,
     }
+
+class RegularizedTextMLP(nn.Module):
+    """MLP regularizada con LayerNorm y feature-dropout para TF-IDF disperso."""
+
+    def __init__(
+        self,
+        input_dim: int,
+        num_classes: int = 39,
+        hidden_dim: int = 256,
+        dropout: float = 0.6,
+        input_dropout: float = 0.2,
+    ) -> None:
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Dropout(input_dropout),
+            nn.Linear(input_dim, hidden_dim),
+            nn.LayerNorm(hidden_dim),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.Linear(hidden_dim, num_classes),
+        )
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.net(x)
+
+
+def compute_smoothed_class_weights(
+    y: np.ndarray, num_classes: int = 39, power: float = 0.65
+) -> torch.Tensor:
+    """Calcula pesos de clase suavizados (N / (K * n_c))^power normalizados a media 1."""
+    counts = np.bincount(y, minlength=num_classes).astype(np.float64)
+    weights = (len(y) / (num_classes * np.maximum(counts, 1.0))) ** power
+    weights = weights / weights.mean()
+    return torch.tensor(weights, dtype=torch.float32)

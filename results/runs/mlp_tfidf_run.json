@@ -1,0 +1,21 @@
+{
+  "task": "Fase 5 - MLP sobre TF-IDF oficial (summary + spaCy)",
+  "selection": "max macro-F1 en validación",
+  "test_used": false,
+  "seed": 42,
+  "gpu": "Tesla T4",
+  "n_train": 22388,
+  "n_val": 4799,
+  "best_config": {
+    "ngram": "1-2",
+    "hidden_dim": 256,
+    "dropout": 0.6,
+    "weight_power": 0.65,
+    "weight_decay": 0.03,
+    "best_epoch": 3,
+    "val_macro_f1": 0.39472256924416654,
+    "val_accuracy": 0.491769118566368
+  },
+  "mapping_file": "results/tables/mlp_label_mapping.json",
+  "predictions_file": "results/predictions/mlp_tfidf_val.csv"
+}

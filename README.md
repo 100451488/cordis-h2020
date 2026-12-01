@@ -177,3 +177,14 @@ La fase 1 queda pendiente de revisión por Sandra. Se han ejecutado
 seis pruebas, incluida una de integración sintética, y se ha
 comprobado la instalación en un entorno nuevo en Windows.
 No hay particiones ni modelos entrenados.
+
+## Modelos neuronales (PyTorch)
+
+Para ejecutar la red densa (`src/models.py`) y su batería de pruebas unitarias:
+
+```bash
+pip install torch pytest
+python -m pytest tests/test_mlp.py tests/test_mlp_review.py -v
+```
+
+La correspondencia entre las salidas `0–38` de la MLP y los códigos EuroSciVoc de nivel 2 se guarda en `results/tables/mlp_label_mapping.json`.

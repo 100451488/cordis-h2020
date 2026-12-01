@@ -15,7 +15,8 @@ Decisiones:
   La mejor se elige por macro-F1 de validación. No se usa test.
 - Reproducibilidad: un solo hilo (con varios hilos el resultado depende
   del reparto de trabajo), semilla fija y una función hash explícita y
-  estable para inicializar los vectores.
+  estable para inicializar los vectores. La regresión logística reutiliza
+  el protocolo numérico de TF-IDF (un hilo, tolerancia y máximo de iteraciones).
 
 Uso, desde la raíz del proyecto:
 
@@ -37,11 +38,15 @@ import numpy as np
 import pandas as pd
 import scipy
 import sklearn
-from sklearn.linear_model import LogisticRegression
+from threadpoolctl import threadpool_limits
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from src.tfidf_lr import evaluate, per_class_table
+from src.tfidf_lr import (
+    LR_MAX_ITER, LR_TOL, N_THREADS, evaluate, make_classifier, per_class_table,
+)
+from src.evaluation import evaluate_multiclass
+from src.model_provenance import build_provenance
 
 SEED = 42
 
@@ -126,12 +131,7 @@ def doc_vectors(token_lists, keyed_vectors):
 def make_model(C, class_weight):
     return make_pipeline(
         StandardScaler(),
-        LogisticRegression(
-            C=C,
-            class_weight=class_weight,
-            max_iter=3000,
-            random_state=SEED,
-        ),
+        make_classifier(C, class_weight),
     )
 
 
@@ -143,10 +143,10 @@ def run_search(X_train, y_train, X_val, y_val, grid, verbose=True):
     for number, (class_weight, C) in enumerate(configs, start=1):
         start = time.perf_counter()
         model = make_model(C, class_weight)
-        model.fit(X_train, y_train)           # scaler y LR solo con train
-        fit_seconds = time.perf_counter() - start
-
-        y_pred = model.predict(X_val)
+        with threadpool_limits(limits=N_THREADS):
+            model.fit(X_train, y_train)       # scaler y LR solo con train
+            fit_seconds = time.perf_counter() - start
+            y_pred = model.predict(X_val)
         metrics = evaluate(y_val, y_pred)
         row = {
             "config": number,
@@ -240,6 +240,7 @@ def main():
     val = split_df[split_df["split"] == "val"]
     # Test no se utiliza en este script.
 
+    provenance = build_provenance(split_df, tokens)
     train_tokens = [tokens[str(pid)] for pid in train["projectID"]]
     val_tokens = [tokens[str(pid)] for pid in val["projectID"]]
     y_train = train["label_code_l2"].astype(str).to_numpy()
@@ -270,6 +271,18 @@ def main():
         print("\nPrueba corta: no se guardan resultados.")
         return
 
+    # Verificación independiente con el evaluador común, alineado por ID.
+    val_ids = val["projectID"].astype(str).to_numpy()
+    labels = sorted(set(y_train), key=lambda code: (len(code), code))
+    common_metrics, _, _ = evaluate_multiclass(
+        pd.Series(y_val, index=val_ids),
+        pd.Series(best["y_pred"], index=val_ids),
+        labels,
+    )
+    for metric, value in common_metrics.items():
+        if abs(value - best["row"][f"val_{metric}"]) > 0.000050001:
+            raise ValueError(f"El evaluador común discrepa en {metric}.")
+
     for path in outputs:
         path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -279,7 +292,6 @@ def main():
     unique_labels = split_df.drop_duplicates("label_code_l2")
     names = dict(zip(unique_labels["label_code_l2"].astype(str),
                      unique_labels["label_name_l2"]))
-    labels = sorted(set(y_train), key=lambda code: (len(code), code))
     per_class_table(y_val, best["y_pred"], labels, names).to_csv(
         TABLE_PER_CLASS, index=False
     )
@@ -296,6 +308,10 @@ def main():
         "seed": SEED,
         "n_train": len(train_tokens),
         "n_val": len(val_tokens),
+        "provenance": provenance,
+        "logistic_regression": {"tol": LR_TOL, "max_iter": LR_MAX_ITER,
+                                "threads": N_THREADS},
+        "common_validation_metrics": common_metrics,
         "word2vec": {**w2v_info, "vocab_size": len(w2v.wv),
                      "train_seconds": w2v_seconds},
         "oov": oov.to_dict(orient="records"),

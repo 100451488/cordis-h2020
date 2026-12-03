@@ -45,3 +45,41 @@ class EvaluateValidationTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "projectID"):
             evaluate_validation(self.csv, self.split, self.labels)
+
+    def test_level_one_aligns_ids_and_counts_absent_roots(self):
+        self.split["label_code_l1"] = ["X", "X", "Y", "Z"]
+        self.csv.write_text(
+            "projectID,pred_label_code_l1,label_code_l1\n30,Y,X\n20,X,Y\n",
+            encoding="utf-8",
+        )
+        metrics, support, _ = evaluate_validation(
+            self.csv, self.split, ["X", "Y", "Z"], level=1
+        )
+        self.assertAlmostEqual(metrics["macro_f1"], 2 / 3)
+        self.assertEqual(support["support"].tolist(), [1, 1, 0])
+
+    def test_cli_reports_confusions_between_roots(self):
+        import json
+        from contextlib import chdir, redirect_stdout
+        from io import StringIO
+        from unittest.mock import patch
+
+        from src.evaluate_validation import main
+
+        self.split["label_code_l1"] = ["X", "X", "Y", "Y"]
+        self.csv.write_text("projectID,modelo\n30,X\n20,X\n", encoding="utf-8")
+        folder = self.csv.parent
+        (folder / "config.json").write_text(json.dumps({"paths": {"processed": "."}}))
+        (folder / "class_maps.json").write_text(json.dumps({
+            "level1": {"index_to_code": ["X", "Y"]},
+            "level2": {"index_to_code": self.labels},
+        }))
+        args = ["evaluar", str(self.csv), "--level", "1",
+                "--prediction-column", "modelo", "--errores"]
+        output = StringIO()
+        with chdir(folder), redirect_stdout(output), patch("sys.argv", args), \
+             patch("src.evaluate_validation.load_splits", return_value=self.split):
+            main()
+        self.assertIn("Accuracy: 0.500000", output.getvalue())
+        self.assertIn("Errores L1 en validación: 1", output.getvalue())
+        self.assertRegex(output.getvalue(), r"Y\s+X\s+1\b")

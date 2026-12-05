@@ -32,17 +32,19 @@ Cada persona programa, revisa y documenta sus bloques.
 Luis integra el informe, pero no escribe por los demás.
 Darío coordina las integraciones, pero no aprueba sus propias PR.
 
-## Punto de partida real
+## Estado al 30 de noviembre de 2026
+
+En main están integrados los datos y etiquetas, la partición común, la exploración de entrenamiento, el evaluador, el baseline y TF-IDF con regresión logística. La partición contiene 22.388 proyectos de entrenamiento, 4.799 de validación y 4.795 de test. La ejecución de referencia TF-IDF de Sandra obtuvo un macro-F1 de 0,3980 en las 39 clases L2 de validación.
+
+Darío completó una comparación local entre dos formas de predecir las seis raíces L1. El test sigue reservado. Los resultados por ejecución y las revisiones abiertas se recogen en [Estado del proyecto](ESTADO_PROYECTO.md).
+
+## Origen de la implementación
 
 Codex preparó una implementación de fase 1 y comprobó:
 - 36 pruebas con datos sintéticos.
 - Cinco celdas de código del notebook en un kernel nuevo.
 
-La implementación de fase 1 se ha incorporado a la rama setup/fase1
-y está pendiente de revisión mediante PR. En el entorno de Darío se
-han ejecutado las seis pruebas que acompañan a esta implementación.
-
-No se han entrenado modelos ni generado particiones reales.
+La implementación se integró mediante la PR #1 tras la revisión de Sandra. Darío ejecutó seis pruebas de esta entrega en su entorno.
 
 Los Excel se han procesado localmente, sin subirlos al repositorio.
 Se han comprobado 31.982 proyectos con etiqueta válida, 39 clases
@@ -147,7 +149,10 @@ Registrar después de realizar el trabajo:
 
 | Fecha | Persona | Trabajo realizado | PR/commit | Comprobación | Revisor |
 | --- | --- | --- | --- | --- | --- |
-| Pendiente | — | — | — | — | — |
+| 24–25 nov. | Darío | Datos, etiquetas y partición | #1, #2 | Regeneración local y huella de la asignación | Sandra (#1), Héctor (#2) |
+| Noviembre | Sandra | Baseline y TF-IDF + regresión logística | #5, #6 | Baseline cotejado por ID y búsqueda de 12 configuraciones | Darío |
+| Noviembre | Luis | Exploración sobre train | #7 | Soportes por clase contrastados con la partición | Darío |
+| 30 nov. | Darío | Control TF-IDF directo L1 y evaluación jerárquica local | Ejecución local | Comparación sobre los mismos 4.799 IDs | Pendiente |
 
 Cada integrante debe poder defender también las decisiones comunes.
 
@@ -172,11 +177,6 @@ La prueba del notebook lo ejecuta en memoria y no guarda sus salidas.
 
 Los archivos por proyecto se guardan en data/processed/, excluido de Git.
 Las tablas agregadas se guardan en results/tables/.
-
-La fase 1 queda pendiente de revisión por Sandra. Se han ejecutado
-seis pruebas, incluida una de integración sintética, y se ha
-comprobado la instalación en un entorno nuevo en Windows.
-No hay particiones ni modelos entrenados.
 
 ## Modelos neuronales (PyTorch)
 

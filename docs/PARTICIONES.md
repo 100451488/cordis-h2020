@@ -2,9 +2,7 @@
 
 ## Estado
 
-Asignación generada y comprobada con los datos reales. Está pendiente
-de revisión por Héctor antes de adoptarla como partición definitiva.
-No se han entrenado modelos ni calculado métricas predictivas de test.
+La partición común quedó integrada en main mediante la PR #2 tras la revisión de Héctor. Se utiliza en los experimentos de validación. La comprobación local se hace con la huella canónica indicada más abajo.
 
 ## Método
 
@@ -66,8 +64,7 @@ Para cargar la división desde la raíz del proyecto:
     python -m src.load_splits
 
 Si cambia una huella o una versión registrada, investigar antes de
-regenerar. El estado del manifiesto sigue marcado como provisional
-hasta completar la revisión de Héctor.
+regenerar. El estado provisional del manifiesto generado describe la ejecución local. La revisión del equipo quedó registrada en la [PR #2](https://github.com/100451488/cordis-h2020/pull/2).
 
 
 ## Huella canónica para comparar entre equipos
@@ -91,13 +88,13 @@ del manifiesto local. Los miembros deben utilizar los mismos datos y
 versiones, y verificar la asignación antes de entrenar.
 
 
-## Reproducción para la revisión
+## Reproducción desde main
 
-La PR debe revisarse sobre la rama feat/dario-particiones. Cada miembro
+Cada miembro
 necesita una copia local de los mismos Excel, obtenida por el canal del
 equipo, y las dependencias de requirements.txt. No subir los Excel a Git.
 
-En un clon limpio, con la rama de la PR descargada y los Excel colocados
+En un clon limpio de main, con los Excel colocados
 en data/raw/, ejecutar desde la raíz:
 
     python -m unittest discover -s tests -v
@@ -116,9 +113,7 @@ coincide, detenerse y revisar datos, configuración, código y versiones
 con Darío. No buscar otra semilla para obtener la misma cifra ni usar
 una división distinta silenciosamente.
 
-Estas instrucciones se han preparado para la revisión. La reproducción
-en el ordenador de otro miembro y en otros sistemas aún no se ha
-comprobado.
+En la revisión de T06, Sandra comunicó que había comprobado las huellas de partición y tokens en su equipo. [Comprobación de T06](https://github.com/100451488/cordis-h2020/pull/6#issuecomment-7262981276)
 
 
 ## Soporte de proyectos y grupos por clase

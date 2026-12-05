@@ -1,5 +1,20 @@
 # Estado del proyecto
 
+## Situación al 5 de diciembre de 2026
+
+Darío verificó la huella común y reprodujo con el evaluador del equipo las predicciones L2 de Héctor sobre los 4.799 proyectos de validación. Los resultados completos están en [los manifiestos de ejecución](results/runs/).
+
+| Modelo | Macro-F1 | Accuracy |
+| --- | ---: | ---: |
+| DistilBERT con fine-tuning | 0,4745 | 0,5893 |
+| MLP con TF-IDF | 0,3947 | 0,4918 |
+| MLP con Word2Vec | 0,3496 | 0,4561 |
+| MLP con DistilBERT congelado | 0,3463 | 0,4436 |
+
+La extensión comparó ocho configuraciones por modalidad. Solo texto obtuvo 0,3986 de macro-F1, solo metadatos 0,0635 y la combinación 0,3893. La diferencia de la combinación frente a solo texto fue −0,009279 y su intervalo del 95 % por grupos abarcó de −0,026882 a +0,008141, compatible con una pérdida o una pequeña mejora. [Comparación de modalidades](results/tables/extension_modality_comparison_val.csv)
+
+El control TF-IDF directo de nivel 1, el evaluador por nivel y las correcciones de procedencia y de carga de Word2Vec están integrados. Para cerrar la selección quedan la comparación de las tres representaciones sobre las seis raíces, el control L1 de la configuración finalmente elegida y el acuerdo del equipo sobre las configuraciones que pasarán a test. Después se realizará la evaluación final y se completarán el informe y la presentación.
+
 ## Situación al 30 de noviembre de 2026
 
 Los datos, las etiquetas, la partición, las auditorías y la evaluación común están integrados en main (PR #1–#4). También lo están el baseline L2 de Sandra (#5), TF-IDF + regresión logística (#6) y la exploración de entrenamiento de Luis (#7). El baseline obtuvo macro-F1 0,0050 en validación. Con el protocolo de referencia, Sandra y Darío seleccionaron unigramas y bigramas, pesos balanceados y C=10 para L2. Sandra obtuvo macro-F1 0,3980 y Darío 0,3986, ambos con accuracy 0,5295.

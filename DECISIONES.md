@@ -41,3 +41,9 @@ los grupos de resúmenes duplicados con un criterio determinista de
 desviación de soportes y tamaños. Cambiar la semilla, la normalización
 de grupos, la regla de etiquetas o el método invalida las particiones
 y los experimentos que dependan de ellas.
+
+## 30 de noviembre de 2026 — selección y comparación en validación
+
+- La referencia T06 de Sandra usa un hilo en el ajuste de regresión logística, tol=1e-6 y max_iter=5000. El criterio de selección entre las 12 configuraciones es macro-F1 de validación (PR #6).
+- Para el control directo L1, Darío evaluó la misma rejilla con las etiquetas de las seis raíces y seleccionó por macro-F1 L1. La evaluación jerárquica convierte los códigos L2 predichos a raíces y utiliza los mismos IDs y el mismo orden de clases que el control directo.
+- Las métricas conservan la procedencia de las predicciones. La comparación local de Darío y la futura comparación con el CSV de Sandra se registran por separado. El test se reserva hasta cerrar las selecciones L1, L2 y extensión.

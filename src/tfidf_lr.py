@@ -236,7 +236,7 @@ def main():
 
     from src.model_provenance import build_provenance
 
-    provenance = build_provenance(split_df, tokens)
+    provenance = build_provenance(split_df, tokens, level=args.level)
     train_docs = joined(tokens[str(pid)] for pid in train["projectID"])
     val_docs = joined(tokens[str(pid)] for pid in val["projectID"])
     y_train = train[code_column].astype(str).to_numpy()

@@ -5,9 +5,10 @@
 - Word2Vec conserva su entrenamiento exclusivo con train y reutiliza el
   protocolo numérico de la LR de T06: tolerancia 1e-6, máximo de 5000
   iteraciones y un hilo durante ajuste y predicción.
-- Ambos modelos registran huellas comparables por train y val que incluyen
-  ID, etiqueta L2, resumen y tokens. Se distingue contenido canónico y orden
-  efectivo; el comparador exige ambos iguales.
+- Ambos modelos registran huellas comparables por train y val de esquema 2. La huella del corpus
+  incluye ID, resumen y tokens. La del objetivo incluye ID, nivel y etiqueta
+  utilizada al entrenar o validar. Cada una registra el contenido ordenado por
+  ID y el orden efectivo de los proyectos.
 - T07 verifica accuracy y macro-F1 con el evaluador común, alineado por ID,
   antes de escribir resultados definitivos.
 - Las tablas y manifiestos existentes son históricos: no corresponden a
@@ -30,6 +31,18 @@ python -m src.model_provenance results/runs/tfidf_lr_run.json results/runs/w2v_l
 python -m src.evaluate_validation results/predictions/tfidf_lr_val.csv
 python -m src.evaluate_validation results/predictions/w2v_lr_val.csv
 ```
+
+Para contrastar el control directo L1 con T06 L2 sobre los mismos proyectos,
+genera también el manifiesto con `python -m src.tfidf_lr --level 1` y compara
+las entradas de texto y su orden con este comando:
+
+```bash
+python -m src.model_provenance results/runs/tfidf_lr_l1_run.json results/runs/tfidf_lr_run.json --corpus-only
+```
+
+La comparación completa comprueba también el nivel y las etiquetas. Para
+comparar resultados históricos que carecen de estas huellas, conserva sus
+archivos y genera los nuevos manifiestos en una copia de trabajo.
 
 Si las huellas no coinciden, revisar primero partición, orden de IDs,
 resúmenes y tokens; no dar por cerrada la comparación. Contrastar las

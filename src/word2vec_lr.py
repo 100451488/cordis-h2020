@@ -31,7 +31,6 @@ import itertools
 import json
 import platform
 import time
-import zlib
 from pathlib import Path
 
 import numpy as np
@@ -47,6 +46,7 @@ from src.tfidf_lr import (
 )
 from src.evaluation import evaluate_multiclass
 from src.model_provenance import build_provenance
+from src.word2vec_hash import stable_hash
 
 SEED = 42
 
@@ -69,18 +69,15 @@ QUICK_GRID = {
     "C": [0.1],
 }
 
-MODEL_PATH = Path("artifacts/word2vec/w2v_train.model")
-MODEL_INFO = Path("artifacts/word2vec/w2v_train.json")
+# La v1 podía guardar una referencia a __main__.stable_hash.
+MODEL_DIR = Path("artifacts/word2vec/v2")
+MODEL_PATH = MODEL_DIR / "w2v_train.model"
+MODEL_INFO = MODEL_DIR / "w2v_train.json"
 TABLE_SEARCH = Path("results/tables/w2v_lr_validation_search.csv")
 TABLE_PER_CLASS = Path("results/tables/w2v_lr_best_per_class_val.csv")
 TABLE_OOV = Path("results/tables/w2v_oov_by_split.csv")
 RUN_LOG = Path("results/runs/w2v_lr_run.json")
 PRED_VAL = Path("results/predictions/w2v_lr_val.csv")
-
-
-def stable_hash(text):
-    """Hash determinista para inicializar los vectores de gensim."""
-    return zlib.crc32(text.encode("utf-8"))
 
 
 def train_word2vec(token_lists, params=None, seed=SEED):

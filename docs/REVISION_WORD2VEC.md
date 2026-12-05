@@ -17,6 +17,20 @@
   T07 (1f29b702...) difiere; puede deberse al orden u otros cambios de
   entrada. El manifiesto antiguo T07 tampoco registra train_tokens_sha256.
 
+## Cargar el modelo desde otro programa
+
+El comando de T07 guarda el modelo en `artifacts/word2vec/v2/w2v_train.model`.
+La primera ejecución con esta versión lo entrena con los tokens de train.
+Para compartirlo, copiar la carpeta v2 completa, incluidos los archivos de matrices
+que Gensim pueda guardar junto al modelo. Desde otro proceso con el repositorio
+y las dependencias disponibles:
+
+```python
+from gensim.models import Word2Vec
+
+model = Word2Vec.load("artifacts/word2vec/v2/w2v_train.model")
+```
+
 ## Comprobaciones pendientes con los datos locales
 
 Desde la raíz, en el entorno de referencia, con la partición validada y

@@ -1,0 +1,40 @@
+label_code_l2,label_name_l2,support_val,precision,recall,f1
+49,biological sciences,519,0.7013,0.6108,0.6529
+47,computer and information sciences,437,0.6047,0.5355,0.568
+43,physical sciences,392,0.6881,0.6811,0.6846
+67,environmental engineering,304,0.6393,0.5888,0.613
+35,basic medicine,287,0.6355,0.6864,0.66
+73,"electrical engineering, electronic engineering, information engineering",286,0.5936,0.521,0.5549
+91,economics and business,284,0.676,0.5951,0.633
+39,clinical medicine,283,0.6189,0.7173,0.6645
+53,chemical sciences,238,0.55,0.5546,0.5523
+101,sociology,211,0.5789,0.5735,0.5762
+99,social geography,172,0.6629,0.686,0.6743
+45,earth and related environmental sciences,153,0.4679,0.4771,0.4725
+63,materials engineering,143,0.5029,0.6014,0.5478
+51,mathematics,139,0.6303,0.5396,0.5814
+97,political sciences,127,0.646,0.5748,0.6083
+37,medical biotechnology,106,0.6083,0.6887,0.646
+33,health sciences,92,0.3871,0.3913,0.3892
+75,mechanical engineering,86,0.5273,0.6744,0.5918
+81,"agriculture, forestry, and fisheries",68,0.4318,0.5588,0.4872
+113,history and archaeology,51,0.4133,0.6078,0.4921
+77,civil engineering,47,0.2625,0.4468,0.3307
+107,languages and literature,47,0.5,0.4681,0.4835
+93,psychology,43,0.4318,0.4419,0.4368
+69,nanotechnology,38,0.3559,0.5526,0.433
+111,"philosophy, ethics and religion",35,0.6552,0.5429,0.5938
+59,other engineering and technologies,33,0.3864,0.5152,0.4416
+109,arts,29,0.5769,0.5172,0.5455
+89,law,22,0.65,0.5909,0.619
+105,educational sciences,21,0.5238,0.5238,0.5238
+83,animal and dairy science,20,0.4375,0.7,0.5385
+57,medical engineering,20,0.45,0.45,0.45
+65,chemical engineering,20,0.4444,0.4,0.4211
+61,industrial biotechnology,14,0.1481,0.2857,0.1951
+115,other humanities,10,0.4,0.4,0.4
+103,media and communications,6,0.0,0.0,0.0
+79,agricultural biotechnology,5,0.0,0.0,0.0
+71,environmental biotechnology,5,0.0,0.0,0.0
+87,veterinary sciences,4,0.4,0.5,0.4444
+41,other medical sciences,2,0.0,0.0,0.0

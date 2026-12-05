@@ -1,0 +1,50 @@
+{
+  "task": "T09c MLP sobre contexto congelado (DistilBERT 768d)",
+  "selection": "max macro-F1 en validación",
+  "test_used": false,
+  "seed": 42,
+  "model_name": "distilbert/distilbert-base-uncased",
+  "max_length": 512,
+  "pooling": "masked_mean_excluding_special_tokens",
+  "n_train": 22388,
+  "n_val": 4799,
+  "extraction": {
+    "cached": false,
+    "device": "cuda",
+    "embedding_dim": 768,
+    "revision": "unknown",
+    "extract_seconds": 391.09
+  },
+  "architecture": "TabularMLP (Linear + BatchNorm1d + ReLU + Dropout)",
+  "loss": "CrossEntropyLoss(weight=smoothed_inv_freq, label_smoothing=0.05)",
+  "optimizer": "AdamW + CosineAnnealingLR",
+  "best": {
+    "features": "ctx_768d_std",
+    "hidden_dims": "(256, 128)",
+    "dropout": 0.35,
+    "weight_power": 0.5,
+    "weight_decay": 0.001,
+    "lr": 0.001,
+    "batch_size": 128,
+    "epochs": 40,
+    "best_epoch": 21,
+    "val_macro_f1": 0.3463,
+    "val_accuracy": 0.4436,
+    "val_weighted_f1": 0.4437,
+    "val_balanced_accuracy": 0.3657,
+    "train_seconds": 23.44
+  },
+  "common_validation_metrics": {
+    "accuracy": 0.4436340904355074,
+    "macro_f1": 0.3462582560184854
+  },
+  "versions": {
+    "python": "3.13.16",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3",
+    "scipy": "1.16.3",
+    "scikit_learn": "1.6.1",
+    "torch": "2.14.1+cu130",
+    "transformers": "5.24.0"
+  }
+}

@@ -48,4 +48,5 @@ class TfidfLevelTests(unittest.TestCase):
                     self.assertEqual(len(search), 12)
                     run = json.loads(Path(f"results/runs/{prefix}_run.json").read_text())
                     self.assertEqual(run["label_level"], level)
+                    self.assertEqual(run["provenance"]["label_level"], level)
                     self.assertEqual(run["best"]["val_macro_f1"], 1.0)

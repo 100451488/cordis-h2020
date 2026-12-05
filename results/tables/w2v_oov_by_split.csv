@@ -1,0 +1,3 @@
+split,documents,tokens,oov_tokens,oov_rate,docs_without_known_tokens
+train,22388,3500383,90805,0.0259,1
+val,4799,750004,26639,0.0355,0

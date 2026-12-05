@@ -1,0 +1,99 @@
+{
+  "task": "T11 Extensión: texto, metadatos y combinación",
+  "selection": "max macro-F1 en validación",
+  "test_used": false,
+  "seed": 42,
+  "n_train": 22388,
+  "n_val": 4799,
+  "metadata_columns": [
+    "totalCost",
+    "ecMaxContribution",
+    "startDate",
+    "endDate",
+    "coordinatorCountry",
+    "countryContr",
+    "fundingScheme"
+  ],
+  "numeric_features": [
+    "log1p_total_cost",
+    "log1p_ec_contribution",
+    "ec_to_cost_ratio",
+    "duration_days",
+    "start_year",
+    "n_countries"
+  ],
+  "categorical_features": [
+    "coordinatorCountry",
+    "fundingScheme"
+  ],
+  "logistic_regression": {
+    "tol": 1e-06,
+    "max_iter": 5000,
+    "threads": 1
+  },
+  "grid": {
+    "class_weight": [
+      "None",
+      "balanced"
+    ],
+    "C": [
+      "0.1",
+      "1.0",
+      "10.0",
+      "100.0"
+    ]
+  },
+  "best_by_modality": {
+    "text_only": {
+      "modality": "text_only",
+      "n_features": 111104,
+      "class_weight": "balanced",
+      "C": 10.0,
+      "accuracy": 0.5294853094394666,
+      "macro_f1": 0.3985683218184698,
+      "weighted_f1": 0.5262091162324145,
+      "balanced_accuracy": 0.3920085842749042,
+      "n_iter": 188,
+      "fit_seconds": 154.01
+    },
+    "metadata_only": {
+      "modality": "metadata_only",
+      "n_features": 117,
+      "class_weight": "None",
+      "C": 100.0,
+      "accuracy": 0.17566159616586788,
+      "macro_f1": 0.06346716979898066,
+      "weighted_f1": 0.13136422558997168,
+      "balanced_accuracy": 0.06852293646356972,
+      "n_iter": 646,
+      "fit_seconds": 13.36
+    },
+    "text_plus_metadata": {
+      "modality": "text_plus_metadata",
+      "n_features": 111221,
+      "class_weight": "balanced",
+      "C": 10.0,
+      "accuracy": 0.5190664721817045,
+      "macro_f1": 0.3892891428472579,
+      "weighted_f1": 0.5160815036124909,
+      "balanced_accuracy": 0.38674863953979777,
+      "n_iter": 502,
+      "fit_seconds": 312.93
+    }
+  },
+  "preprocessing": {
+    "input_sha256": "3426f30d1ac0b610c861466e1cd147db822a79c38107267b3023b30d32ffe95b",
+    "spacy_version": "3.8.18",
+    "model": "en_core_web_sm",
+    "model_version": "3.8.0",
+    "min_token_length": 3,
+    "rules": "lemma_lower, is_alpha, not is_stop, len>=3"
+  },
+  "versions": {
+    "python": "3.12.16",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "scipy": "1.18.1",
+    "scikit_learn": "1.9.1"
+  }
+}

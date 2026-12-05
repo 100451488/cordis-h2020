@@ -223,6 +223,9 @@ def main():
     val = split_df[split_df["split"] == "val"]
     # Test no se utiliza en este script.
 
+    from src.model_provenance import build_provenance
+
+    provenance = build_provenance(split_df, tokens)
     train_docs = joined(tokens[str(pid)] for pid in train["projectID"])
     val_docs = joined(tokens[str(pid)] for pid in val["projectID"])
     y_train = train["label_code_l2"].astype(str).to_numpy()
@@ -275,6 +278,7 @@ def main():
                  for key, values in GRID.items()},
         "best": best["row"],
         "preprocessing": token_signature,
+        "provenance": provenance,
         "versions": {
             "python": platform.python_version(),
             "numpy": np.__version__,

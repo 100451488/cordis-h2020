@@ -177,3 +177,14 @@ La prueba del notebook lo ejecuta en memoria y no guarda sus salidas.
 
 Los archivos por proyecto se guardan en data/processed/, excluido de Git.
 Las tablas agregadas se guardan en results/tables/.
+
+## Modelos neuronales (PyTorch)
+
+Para ejecutar la red densa (`src/models.py`) y su batería de pruebas unitarias:
+
+```bash
+pip install torch pytest
+python -m pytest tests/test_mlp.py tests/test_mlp_review.py -v
+```
+
+La correspondencia entre las salidas `0–38` de la MLP y los códigos EuroSciVoc de nivel 2 se guarda en `results/tables/mlp_label_mapping.json`.

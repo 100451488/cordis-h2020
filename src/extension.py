@@ -11,6 +11,7 @@ Protocolo:
 Uso desde la raíz del proyecto:
     python -m src.extension
     python -m src.extension --quick
+    python -m src.extension --compare
     python -m src.extension --force
 """
 
@@ -30,14 +31,14 @@ import scipy.sparse as sp
 import sklearn
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
-from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score, balanced_accuracy_score, f1_score
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from threadpoolctl import threadpool_limits
 
+from src.bootstrap import paired_group_bootstrap
+from src.evaluation import evaluate_multiclass
 from src.exploration import count_unique_countries
-from src.tfidf_lr import LR_MAX_ITER, LR_TOL, N_THREADS, SEED, joined, make_vectorizer
+from src.tfidf_lr import LR_MAX_ITER, LR_TOL, N_THREADS, SEED, evaluate, joined, make_classifier, make_vectorizer
 
 METADATA_COLUMNS = [
     "totalCost",
@@ -88,11 +89,11 @@ def build_metadata_frame(df: pd.DataFrame) -> pd.DataFrame:
     ec = pd.to_numeric(df["ecMaxContribution"], errors="coerce").to_numpy(dtype=np.float64)
 
     # Negativos se marcan como NaN antes de log1p para imputarse con la mediana de train.
-    cost_nonneg = np.where(cost >= 0.0, cost, np.nan)
-    ec_nonneg = np.where(ec >= 0.0, ec, np.nan)
+    cost_nonneg = np.where(np.isfinite(cost) & (cost >= 0.0), cost, np.nan)
+    ec_nonneg = np.where(np.isfinite(ec) & (ec >= 0.0), ec, np.nan)
 
     with np.errstate(divide="ignore", invalid="ignore"):
-        ratio = np.where((cost > 0.0) & (ec >= 0.0), ec / cost, np.nan)
+        ratio = np.where(cost_nonneg > 0.0, ec_nonneg / cost_nonneg, np.nan)
     ratio = np.clip(ratio, 0.0, 2.0)
 
     start = pd.to_datetime(df["startDate"], errors="coerce")
@@ -146,15 +147,6 @@ def make_metadata_preprocessor() -> ColumnTransformer:
     )
 
 
-def evaluate_predictions(y_true: np.ndarray, y_pred: np.ndarray) -> dict[str, float]:
-    return {
-        "accuracy": float(accuracy_score(y_true, y_pred)),
-        "macro_f1": float(f1_score(y_true, y_pred, average="macro", zero_division=0)),
-        "weighted_f1": float(f1_score(y_true, y_pred, average="weighted", zero_division=0)),
-        "balanced_accuracy": float(balanced_accuracy_score(y_true, y_pred)),
-    }
-
-
 def search_modality(
     modality_name: str,
     X_train,
@@ -172,17 +164,11 @@ def search_modality(
     for idx, (class_weight, c_val) in enumerate(combos, start=1):
         t0 = time.perf_counter()
         with threadpool_limits(limits=N_THREADS):
-            clf = LogisticRegression(
-                C=c_val,
-                class_weight=class_weight,
-                tol=LR_TOL,
-                max_iter=LR_MAX_ITER,
-                random_state=SEED,
-            )
+            clf = make_classifier(c_val, class_weight)
             clf.fit(X_train, y_train)
             y_pred = clf.predict(X_val)
         elapsed = time.perf_counter() - t0
-        metrics = evaluate_predictions(y_val, y_pred)
+        metrics = evaluate(y_val, y_pred)
 
         row = {
             "modality": modality_name,
@@ -210,14 +196,44 @@ def search_modality(
     return rows, best
 
 
+def compare_saved(split_df):
+    """Verifica las predicciones de la búsqueda y compara las modalidades en val."""
+    val = split_df.loc[split_df["split"].eq("val")].copy()
+    val.index = val["projectID"].astype(str)
+    truth = val["label_code_l2"].astype(str)
+    labels = sorted(split_df.loc[split_df["split"].eq("train"), "label_code_l2"].astype(str).unique())
+    table = pd.read_csv(TABLE_COMPARISON).set_index("modality")
+    paths = {"text_only": PRED_TEXT, "metadata_only": PRED_META, "text_plus_metadata": PRED_COMBINED}
+    if not table.index.is_unique or set(table.index) != set(paths):
+        raise ValueError("Revisa las modalidades en la tabla de comparación.")
+    predictions = {}
+    for name, path in paths.items():
+        frame = pd.read_csv(path, dtype="string").set_index("projectID")
+        pred = frame["pred_label_code_l2"]
+        metrics, _, _ = evaluate_multiclass(truth, pred, labels)
+        for key in ("accuracy", "macro_f1"):
+            if not np.isclose(metrics[key], table.loc[name, key], atol=1e-10, rtol=0):
+                raise ValueError(f"{name}: {key} difiere entre la tabla y las predicciones.")
+        print(f"{name}: macro-F1={metrics['macro_f1']:.6f}, accuracy={metrics['accuracy']:.6f}")
+        predictions[name] = pred
+    result = paired_group_bootstrap(
+        truth, predictions["text_plus_metadata"], predictions["text_only"],
+        val["summary_group"], labels, repetitions=2000, seed=SEED,
+    )
+    print(f"Validación, combinación menos texto: Δmacro-F1={result['observed_delta']:+.6f}, "
+          f"IC 95 % por grupos [{result['ci95_low']:+.6f}, {result['ci95_high']:+.6f}]")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--quick", action="store_true", help="Prueba corta con 2 configs por modalidad.")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--compare", action="store_true", help="Verifica resultados existentes sin entrenar.")
+    modes.add_argument("--quick", action="store_true", help="Prueba corta con 2 configs por modalidad.")
     parser.add_argument("--force", action="store_true", help="Sobrescribe resultados existentes.")
     args = parser.parse_args()
 
     outputs = [TABLE_SEARCH, TABLE_COMPARISON, RUN_LOG, PRED_TEXT, PRED_META, PRED_COMBINED]
-    if not args.quick and not args.force:
+    if not args.compare and not args.quick and not args.force:
         existing = [str(p) for p in outputs if p.exists()]
         if existing:
             raise FileExistsError(
@@ -228,6 +244,9 @@ def main():
     from src.preprocessing import build_or_load_tokens
 
     split_df = load_splits()
+    if args.compare:
+        compare_saved(split_df)
+        return
     split_df = split_df.loc[split_df["split"].isin(["train", "val"])].copy()
     tokens, token_signature = build_or_load_tokens(
         split_df["projectID"].astype(str), split_df["summary"]

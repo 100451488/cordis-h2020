@@ -1,0 +1,62 @@
+{
+  "task": "Control directo L1 TF-IDF + LR",
+  "label_level": 1,
+  "selection": "max macro-F1 en validación",
+  "test_used": false,
+  "seed": 42,
+  "n_train": 22388,
+  "n_val": 4799,
+  "tfidf_fixed": {
+    "min_df": 5,
+    "max_df": 0.5,
+    "sublinear_tf": true
+  },
+  "logistic_regression": {
+    "tol": 1e-06,
+    "max_iter": 5000,
+    "threads": 1
+  },
+  "grid": {
+    "ngram_range": [
+      "(1, 1)",
+      "(1, 2)"
+    ],
+    "class_weight": [
+      "None",
+      "balanced"
+    ],
+    "C": [
+      "1.0",
+      "10.0",
+      "100.0"
+    ]
+  },
+  "best": {
+    "config": 11,
+    "ngram_range": "1-2",
+    "class_weight": "balanced",
+    "C": 10.0,
+    "vocab_size": 111104,
+    "val_accuracy": 0.6791,
+    "val_macro_f1": 0.6333,
+    "val_weighted_f1": 0.6792,
+    "val_balanced_accuracy": 0.6482,
+    "n_iter": 276,
+    "fit_seconds": 19.5
+  },
+  "preprocessing": {
+    "input_sha256": "3426f30d1ac0b610c861466e1cd147db822a79c38107267b3023b30d32ffe95b",
+    "spacy_version": "3.8.18",
+    "model": "en_core_web_sm",
+    "model_version": "3.8.0",
+    "min_token_length": 3,
+    "rules": "lemma_lower, is_alpha, not is_stop, len>=3"
+  },
+  "versions": {
+    "python": "3.12.16",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "scipy": "1.18.1",
+    "scikit_learn": "1.9.1"
+  }
+}

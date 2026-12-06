@@ -213,9 +213,21 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--quick", action="store_true")
     parser.add_argument("--force", action="store_true")
+    parser.add_argument("--level", type=int, choices=(1, 2), default=2,
+                        help="Nivel de la etiqueta EuroSciVoc.")
     args = parser.parse_args()
+    code_column = f"label_code_l{args.level}"
+    name_column = f"label_name_l{args.level}"
 
-    outputs = [TABLE_SEARCH, TABLE_PER_CLASS, TABLE_OOV, RUN_LOG, PRED_VAL]
+    table_search, table_per_class = TABLE_SEARCH, TABLE_PER_CLASS
+    table_oov, run_log, pred_val = TABLE_OOV, RUN_LOG, PRED_VAL
+    if args.level == 1:
+        table_search = Path("results/tables/w2v_lr_l1_validation_search.csv")
+        table_per_class = Path("results/tables/w2v_lr_l1_best_per_class_val.csv")
+        table_oov = Path("results/tables/w2v_l1_oov_by_split.csv")
+        run_log = Path("results/runs/w2v_lr_l1_run.json")
+        pred_val = Path("results/predictions/w2v_lr_l1_val.csv")
+    outputs = [table_search, table_per_class, table_oov, run_log, pred_val]
     if not args.quick and not args.force:
         existing = [str(path) for path in outputs if path.exists()]
         if existing:
@@ -237,11 +249,11 @@ def main():
     val = split_df[split_df["split"] == "val"]
     # Test no se utiliza en este script.
 
-    provenance = build_provenance(split_df, tokens)
+    provenance = build_provenance(split_df, tokens, level=args.level)
     train_tokens = [tokens[str(pid)] for pid in train["projectID"]]
     val_tokens = [tokens[str(pid)] for pid in val["projectID"]]
-    y_train = train["label_code_l2"].astype(str).to_numpy()
-    y_val = val["label_code_l2"].astype(str).to_numpy()
+    y_train = train[code_column].astype(str).to_numpy()
+    y_val = val[code_column].astype(str).to_numpy()
 
     w2v, w2v_info, w2v_seconds = load_or_train(train_tokens, token_signature)
     print(f"Vocabulario de Word2Vec: {len(w2v.wv)} palabras, "
@@ -283,23 +295,24 @@ def main():
     for path in outputs:
         path.parent.mkdir(parents=True, exist_ok=True)
 
-    results.to_csv(TABLE_SEARCH, index=False)
-    oov.to_csv(TABLE_OOV, index=False)
+    results.to_csv(table_search, index=False)
+    oov.to_csv(table_oov, index=False)
 
-    unique_labels = split_df.drop_duplicates("label_code_l2")
-    names = dict(zip(unique_labels["label_code_l2"].astype(str),
-                     unique_labels["label_name_l2"]))
-    per_class_table(y_val, best["y_pred"], labels, names).to_csv(
-        TABLE_PER_CLASS, index=False
+    unique_labels = split_df.drop_duplicates(code_column)
+    names = dict(zip(unique_labels[code_column].astype(str),
+                     unique_labels[name_column]))
+    per_class_table(y_val, best["y_pred"], labels, names, level=args.level).to_csv(
+        table_per_class, index=False
     )
 
     pd.DataFrame({
         "projectID": val["projectID"].astype(str).to_numpy(),
-        "pred_label_code_l2": best["y_pred"],
-    }).to_csv(PRED_VAL, index=False)
+        f"pred_label_code_l{args.level}": best["y_pred"],
+    }).to_csv(pred_val, index=False)
 
-    RUN_LOG.write_text(json.dumps({
+    run_log.write_text(json.dumps({
         "task": "T07 Word2Vec (media) + LR",
+        "label_level": args.level,
         "selection": "max macro-F1 en validación",
         "test_used": False,
         "seed": SEED,
@@ -325,9 +338,9 @@ def main():
         },
     }, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
 
-    print(f"\nGuardado: {TABLE_SEARCH}, {TABLE_PER_CLASS}, {TABLE_OOV}, "
-          f"{RUN_LOG}")
-    print(f"Predicciones de validación (fuera de Git): {PRED_VAL}")
+    print(f"\nGuardado: {table_search}, {table_per_class}, {table_oov}, "
+          f"{run_log}")
+    print(f"Predicciones de validación (fuera de Git): {pred_val}")
     print("No se ha utilizado la partición de test.")
 
 

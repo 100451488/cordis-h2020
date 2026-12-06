@@ -58,7 +58,7 @@ QUICK_GRID = {
     "C": [1.0],
 }
 
-CACHE_FILE = Path("artifacts/context_distilbert/embeddings_train_val.npz")
+CACHE_FILE = Path("artifacts/context_distilbert/v2/embeddings_train_val.npz")
 TABLE_TOKENS = Path("results/tables/context_token_stats.csv")
 TABLE_SEARCH = Path("results/tables/context_lr_validation_search.csv")
 TABLE_PER_CLASS = Path("results/tables/context_lr_best_per_class_val.csv")
@@ -182,14 +182,14 @@ def evaluate_predictions(y_true: np.ndarray, y_pred: np.ndarray) -> dict[str, fl
     }
 
 
-def per_class_table(y_true, y_pred, labels, names) -> pd.DataFrame:
+def per_class_table(y_true, y_pred, labels, names, level=2) -> pd.DataFrame:
     precision, recall, f1, support = precision_recall_fscore_support(
         y_true, y_pred, labels=labels, zero_division=0
     )
     return pd.DataFrame(
         {
-            "label_code_l2": labels,
-            "label_name_l2": [names[code] for code in labels],
+            f"label_code_l{level}": labels,
+            f"label_name_l{level}": [names[code] for code in labels],
             "support": support,
             "precision": precision,
             "recall": recall,
@@ -270,35 +270,41 @@ def load_or_extract_embeddings(
     force_extract: bool = False,
 ) -> tuple[np.ndarray, np.ndarray, pd.DataFrame, dict]:
     """Carga embeddings en caché si coinciden los IDs, o los extrae con DistilBERT."""
-    from transformers import AutoModel, AutoTokenizer
+    from src.preprocessing import _ids_fingerprint
 
-    train_ids = train_df["projectID"].astype(str).to_numpy()
-    val_ids = val_df["projectID"].astype(str).to_numpy()
+    train_ids = train_df["projectID"].to_numpy(dtype=str)
+    val_ids = val_df["projectID"].to_numpy(dtype=str)
 
+    train_texts = train_df["summary"].fillna("").astype(str).tolist()
+    val_texts = val_df["summary"].fillna("").astype(str).tolist()
+    train_hash = _ids_fingerprint(train_ids, train_texts)
+    val_hash = _ids_fingerprint(val_ids, val_texts)
     if cache_path.is_file() and not force_extract:
-        data = np.load(cache_path, allow_pickle=False)
-        if (
-            np.array_equal(data["train_ids"].astype(str), train_ids)
-            and np.array_equal(data["val_ids"].astype(str), val_ids)
-            and str(data["model_name"]) == model_name
-            and int(data["max_length"]) == max_length
-        ):
-            token_stats = pd.DataFrame(json.loads(str(data["token_stats_json"])))
-            meta = {
-                "cached": True,
-                "device": str(data["device"]),
-                "embedding_dim": int(data["X_train"].shape[1]),
-                "revision": str(data["revision"]),
-            }
-            return data["X_train"], data["X_val"], token_stats, meta
+        with np.load(cache_path, allow_pickle=False) as data:
+            if (
+                "train_sha256" in data and "val_sha256" in data
+                and str(data["train_sha256"]) == train_hash and str(data["val_sha256"]) == val_hash
+                and np.array_equal(data["train_ids"].astype(str), train_ids)
+                and np.array_equal(data["val_ids"].astype(str), val_ids)
+                and str(data["model_name"]) == model_name
+                and int(data["max_length"]) == max_length
+            ):
+                token_stats = pd.DataFrame(json.loads(str(data["token_stats_json"])))
+                meta = {
+                    "cached": True,
+                    "transformers_version": str(data["transformers_version"]),
+                    "device": str(data["device"]),
+                    "embedding_dim": int(data["X_train"].shape[1]),
+                    "revision": str(data["revision"]),
+                }
+                return data["X_train"], data["X_val"], token_stats, meta
+
+    from transformers import AutoModel, AutoTokenizer, __version__ as transformers_version
 
     tokenizer = AutoTokenizer.from_pretrained(model_name)
     model = AutoModel.from_pretrained(model_name)
     revision = str(getattr(model.config, "_commit_hash", "unknown"))
     device = "cuda" if torch.cuda.is_available() else "cpu"
-
-    train_texts = train_df["summary"].fillna("").astype(str).tolist()
-    val_texts = val_df["summary"].fillna("").astype(str).tolist()
 
     stats_train = {"split": "train", **compute_token_stats(train_texts, tokenizer, max_length)}
     stats_val = {"split": "val", **compute_token_stats(val_texts, tokenizer, max_length)}
@@ -316,6 +322,9 @@ def load_or_extract_embeddings(
     cache_path.parent.mkdir(parents=True, exist_ok=True)
     np.savez(
         cache_path,
+        train_sha256=train_hash,
+        val_sha256=val_hash,
+        transformers_version=transformers_version,
         train_ids=train_ids,
         val_ids=val_ids,
         X_train=X_train,
@@ -329,6 +338,7 @@ def load_or_extract_embeddings(
 
     meta = {
         "cached": False,
+        "transformers_version": transformers_version,
         "device": device,
         "embedding_dim": int(X_train.shape[1]),
         "revision": revision,
@@ -343,9 +353,21 @@ def main():
     parser.add_argument("--force", action="store_true", help="Sobrescribe resultados existentes.")
     parser.add_argument("--force-extract", action="store_true", help="Reextrae embeddings ignorando caché.")
     parser.add_argument("--batch-size", type=int, default=32)
+    parser.add_argument("--level", type=int, choices=(1, 2), default=2,
+                        help="Nivel de la etiqueta EuroSciVoc.")
     args = parser.parse_args()
+    code_column = f"label_code_l{args.level}"
+    name_column = f"label_name_l{args.level}"
 
-    outputs = [TABLE_TOKENS, TABLE_SEARCH, TABLE_PER_CLASS, RUN_LOG, PRED_VAL]
+    table_search, table_per_class = TABLE_SEARCH, TABLE_PER_CLASS
+    table_tokens, run_log, pred_val = TABLE_TOKENS, RUN_LOG, PRED_VAL
+    if args.level == 1:
+        table_search = Path("results/tables/context_lr_l1_validation_search.csv")
+        table_per_class = Path("results/tables/context_lr_l1_best_per_class_val.csv")
+        table_tokens = Path("results/tables/context_l1_token_stats.csv")
+        run_log = Path("results/runs/context_lr_l1_run.json")
+        pred_val = Path("results/predictions/context_lr_l1_val.csv")
+    outputs = [table_tokens, table_search, table_per_class, run_log, pred_val]
     if not args.quick and not args.force:
         existing = [str(p) for p in outputs if p.exists()]
         if existing:
@@ -354,7 +376,6 @@ def main():
             )
 
     from src.load_splits import load_splits
-    import transformers
 
     split_df = load_splits()
     train_df = split_df[split_df["split"] == "train"].copy()
@@ -363,7 +384,7 @@ def main():
     if args.quick:
         train_df = train_df.head(400).copy()
         val_df = val_df.head(150).copy()
-        cache_path = Path("artifacts/context_distilbert/embeddings_quick.npz")
+        cache_path = Path("artifacts/context_distilbert/v2/embeddings_quick.npz")
     else:
         cache_path = CACHE_FILE
 
@@ -375,8 +396,8 @@ def main():
         force_extract=args.force_extract,
     )
 
-    y_train = train_df["label_code_l2"].astype(str).to_numpy()
-    y_val = val_df["label_code_l2"].astype(str).to_numpy()
+    y_train = train_df[code_column].astype(str).to_numpy()
+    y_val = val_df[code_column].astype(str).to_numpy()
 
     print(f"Embeddings listos: train={X_train.shape}, val={X_val.shape}, meta={extract_meta}")
     print(token_stats.to_string(index=False))
@@ -394,29 +415,30 @@ def main():
     for path in outputs:
         path.parent.mkdir(parents=True, exist_ok=True)
 
-    token_stats.to_csv(TABLE_TOKENS, index=False)
-    results.to_csv(TABLE_SEARCH, index=False)
+    token_stats.to_csv(table_tokens, index=False)
+    results.to_csv(table_search, index=False)
 
-    unique_labels = split_df.drop_duplicates("label_code_l2")
+    unique_labels = train_df.drop_duplicates(code_column)
     names = dict(
-        zip(unique_labels["label_code_l2"].astype(str), unique_labels["label_name_l2"])
+        zip(unique_labels[code_column].astype(str), unique_labels[name_column])
     )
     labels = sorted(set(y_train), key=lambda code: (len(code), code))
-    per_class_table(y_val, best["y_pred"], labels, names).to_csv(
-        TABLE_PER_CLASS, index=False
+    per_class_table(y_val, best["y_pred"], labels, names, level=args.level).to_csv(
+        table_per_class, index=False
     )
 
     pd.DataFrame(
         {
             "projectID": val_df["projectID"].astype(str).to_numpy(),
-            "pred_label_code_l2": best["y_pred"],
+            f"pred_label_code_l{args.level}": best["y_pred"],
         }
-    ).to_csv(PRED_VAL, index=False)
+    ).to_csv(pred_val, index=False)
 
-    RUN_LOG.write_text(
+    run_log.write_text(
         json.dumps(
             {
                 "task": "T08 Contexto congelado + LR",
+                "label_level": args.level,
                 "selection": "max macro-F1 en validación",
                 "test_used": False,
                 "seed": SEED,
@@ -440,7 +462,7 @@ def main():
                     "scipy": scipy.__version__,
                     "scikit_learn": sklearn.__version__,
                     "torch": torch.__version__,
-                    "transformers": transformers.__version__,
+                    "transformers": extract_meta["transformers_version"],
                 },
             },
             indent=2,
@@ -448,8 +470,8 @@ def main():
         ),
         encoding="utf-8",
     )
-    print(f"\nGuardado: {TABLE_TOKENS}, {TABLE_SEARCH}, {TABLE_PER_CLASS}, {RUN_LOG}")
-    print(f"Predicciones de validación (fuera de Git): {PRED_VAL}")
+    print(f"\nGuardado: {table_tokens}, {table_search}, {table_per_class}, {run_log}")
+    print(f"Predicciones de validación (fuera de Git): {pred_val}")
 
 
 if __name__ == "__main__":

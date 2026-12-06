@@ -1,0 +1,116 @@
+{
+  "task": "T07 Word2Vec (media) + LR",
+  "label_level": 1,
+  "selection": "max macro-F1 en validación",
+  "test_used": false,
+  "seed": 42,
+  "n_train": 22388,
+  "n_val": 4799,
+  "provenance": {
+    "schema": 2,
+    "label_level": 1,
+    "train": {
+      "n_projects": 22388,
+      "corpus": {
+        "canonical_sha256": "fe89d69f8d7cb124f4bc94bb3425c1203e93787465c35e831dd94a23db092a23",
+        "ordered_sha256": "fe89d69f8d7cb124f4bc94bb3425c1203e93787465c35e831dd94a23db092a23"
+      },
+      "target": {
+        "canonical_sha256": "9f2485196ead6b0817c728392e7397a010390956d242015ae7adaf61f7fbcd26",
+        "ordered_sha256": "9f2485196ead6b0817c728392e7397a010390956d242015ae7adaf61f7fbcd26"
+      }
+    },
+    "val": {
+      "n_projects": 4799,
+      "corpus": {
+        "canonical_sha256": "36c8c56e09b11fddc6ad2efc96dcbd09749199b1becc545d254117893712f93c",
+        "ordered_sha256": "36c8c56e09b11fddc6ad2efc96dcbd09749199b1becc545d254117893712f93c"
+      },
+      "target": {
+        "canonical_sha256": "5a47cb24fb2b30fb6a136bfffce570d62a287def9a2766d012a023002583ff55",
+        "ordered_sha256": "5a47cb24fb2b30fb6a136bfffce570d62a287def9a2766d012a023002583ff55"
+      }
+    }
+  },
+  "logistic_regression": {
+    "tol": 1e-06,
+    "max_iter": 5000,
+    "threads": 1
+  },
+  "common_validation_metrics": {
+    "accuracy": 0.6443008960200042,
+    "macro_f1": 0.5643570885859818
+  },
+  "word2vec": {
+    "params": {
+      "vector_size": 200,
+      "window": 5,
+      "min_count": 5,
+      "sg": 1,
+      "epochs": 10
+    },
+    "seed": 42,
+    "workers": 1,
+    "gensim_version": "4.4.0",
+    "tokens_signature": {
+      "input_sha256": "3426f30d1ac0b610c861466e1cd147db822a79c38107267b3023b30d32ffe95b",
+      "spacy_version": "3.8.18",
+      "model": "en_core_web_sm",
+      "model_version": "3.8.0",
+      "min_token_length": 3,
+      "rules": "lemma_lower, is_alpha, not is_stop, len>=3"
+    },
+    "n_train_docs": 22388,
+    "train_tokens_sha256": "d090ecbfd2fe4c08b2424c8527aac40305c549fea6960e7866645e6b154cd079",
+    "vocab_size": 22822,
+    "train_seconds": 152.9
+  },
+  "oov": [
+    {
+      "split": "train",
+      "documents": 22388,
+      "tokens": 3500383,
+      "oov_tokens": 90805,
+      "oov_rate": 0.0259,
+      "docs_without_known_tokens": 1
+    },
+    {
+      "split": "val",
+      "documents": 4799,
+      "tokens": 750004,
+      "oov_tokens": 26639,
+      "oov_rate": 0.0355,
+      "docs_without_known_tokens": 0
+    }
+  ],
+  "grid": {
+    "class_weight": [
+      "None",
+      "balanced"
+    ],
+    "C": [
+      "0.01",
+      "0.1",
+      "1.0"
+    ]
+  },
+  "best": {
+    "config": 2,
+    "class_weight": "none",
+    "C": 0.1,
+    "val_accuracy": 0.6443,
+    "val_macro_f1": 0.5644,
+    "val_weighted_f1": 0.6404,
+    "val_balanced_accuracy": 0.5448,
+    "n_iter": 178,
+    "fit_seconds": 0.8
+  },
+  "versions": {
+    "python": "3.12.16",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "scipy": "1.18.1",
+    "scikit_learn": "1.9.1",
+    "gensim": "4.4.0"
+  }
+}

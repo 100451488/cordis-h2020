@@ -29,3 +29,24 @@ entre ordenadores sigue pendiente de comprobar.
 
 Queda pendiente comparar la partición y los tokens con Sandra y acordar
 qué ejecución y configuración se utilizarán como referencia del equipo.
+
+## Comparación de las tres representaciones sobre las seis raíces
+
+Entrenar la regresión logística con las etiquetas L1 y la partición común.
+Cada representación usa su propia rejilla de L2 y selecciona por macro-F1
+sobre los mismos proyectos de validación. El control TF-IDF ya dispone de
+tablas agregadas. Para generar los otros dos controles desde la raíz:
+
+```bash
+python -m src.word2vec_lr --level 1
+python -m src.evaluate_validation results/predictions/w2v_lr_l1_val.csv --level 1
+python -m src.context_lr --level 1
+python -m src.evaluate_validation results/predictions/context_lr_l1_val.csv --level 1
+```
+
+La primera extracción contextual requiere PyTorch, Transformers y acceso al
+modelo DistilBERT. La caché v2 comprueba los IDs, los textos y el orden de
+cada partición. Puede reutilizarse al cambiar de nivel. Los archivos previos
+se conservan en su ruta original. Para ordenar las representaciones dentro
+de cada nivel, usar el macro-F1 de la fila ganadora de cada búsqueda. Las
+predicciones por proyecto se conservan en local.

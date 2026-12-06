@@ -1,0 +1,61 @@
+{
+  "task": "T08 Contexto congelado + LR",
+  "label_level": 1,
+  "selection": "max macro-F1 en validación",
+  "test_used": false,
+  "seed": 42,
+  "model_name": "distilbert/distilbert-base-uncased",
+  "max_length": 512,
+  "pooling": "masked_mean_excluding_special_tokens",
+  "n_train": 22388,
+  "n_val": 4799,
+  "extraction": {
+    "cached": false,
+    "transformers_version": "5.26.0",
+    "device": "cpu",
+    "embedding_dim": 768,
+    "revision": "unknown",
+    "extract_seconds": 2601.9
+  },
+  "logistic_regression": {
+    "tol": 1e-06,
+    "max_iter": 5000,
+    "threads": 1
+  },
+  "grid": {
+    "scaler": [
+      "standard",
+      "l2_only"
+    ],
+    "class_weight": [
+      "None",
+      "balanced"
+    ],
+    "C": [
+      "0.1",
+      "1.0",
+      "10.0",
+      "100.0"
+    ]
+  },
+  "best": {
+    "scaler": "standard",
+    "class_weight": "None",
+    "C": 1.0,
+    "accuracy": 0.6382579704105021,
+    "macro_f1": 0.5816224249068241,
+    "weighted_f1": 0.6358087002982116,
+    "balanced_accuracy": 0.5715958973505019,
+    "n_iter": 938,
+    "fit_seconds": 10.02
+  },
+  "versions": {
+    "python": "3.12.16",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "scipy": "1.18.1",
+    "scikit_learn": "1.9.1",
+    "torch": "2.15.0+cpu",
+    "transformers": "5.26.0"
+  }
+}

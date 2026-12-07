@@ -1,0 +1,74 @@
+{
+  "task": "Control directo L1 Fine-tuning completo de DistilBERT",
+  "label_level": 1,
+  "selection": "hiperparámetros fijados de Nivel 2 (Config 2); época por max macro-F1 L1 en validación",
+  "test_used": false,
+  "seed": 42,
+  "model_name": "distilbert/distilbert-base-uncased",
+  "model_revision": "12040accade4e8a0f71eabdb258fecc2e7e948be",
+  "max_length": 512,
+  "gpu_device": "Tesla T4",
+  "n_train": 22388,
+  "n_val": 4799,
+  "best": {
+    "lr": 3e-05,
+    "weight_power": 0.5,
+    "weight_decay": 0.01,
+    "batch_size": 16,
+    "epochs": 4,
+    "best_epoch": 4,
+    "val_macro_f1": 0.6673,
+    "val_accuracy": 0.7147,
+    "val_weighted_f1": 0.7157,
+    "val_balanced_accuracy": 0.6876,
+    "train_seconds": 1078.37,
+    "encoder_max_weight_delta": 0.00861
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 1.0636,
+      "val_loss": 0.8586,
+      "val_accuracy": 0.6737,
+      "val_macro_f1": 0.6294,
+      "epoch_seconds": 256.3
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.76,
+      "val_loss": 0.842,
+      "val_accuracy": 0.7156,
+      "val_macro_f1": 0.6623,
+      "epoch_seconds": 272.92
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.6023,
+      "val_loss": 0.8756,
+      "val_accuracy": 0.7112,
+      "val_macro_f1": 0.6661,
+      "epoch_seconds": 274.14
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.4715,
+      "val_loss": 0.917,
+      "val_accuracy": 0.7147,
+      "val_macro_f1": 0.6673,
+      "epoch_seconds": 273.76
+    }
+  ],
+  "common_validation_metrics": {
+    "accuracy": 0.7147322358824755,
+    "macro_f1": 0.6672595602536647
+  },
+  "versions": {
+    "python": "3.13.16",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3",
+    "scipy": "1.18.1",
+    "scikit_learn": "1.9.1",
+    "torch": "2.14.1+cu130",
+    "transformers": "5.24.0"
+  }
+}

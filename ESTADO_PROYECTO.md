@@ -1,5 +1,52 @@
 # Estado del proyecto
 
+## Situación al 8 de diciembre de 2026
+
+Los tres controles L1 con regresión logística están integrados (#23) y el
+evaluador final de ambos niveles está disponible (#24). Héctor aportó en
+la PR #25 la ejecución L1 del ganador de L2. La PR #26 reúne cambios del
+MLP y del cuaderno de fine-tuning que siguen en revisión. Las cifras de esta
+sección corresponden a los 4.799 proyectos de validación. [Controles L1](https://github.com/100451488/cordis-h2020/pull/23) · [Evaluador final](https://github.com/100451488/cordis-h2020/pull/24) · [Fine-tuning L1](https://github.com/100451488/cordis-h2020/pull/25) · [Reproducibilidad](https://github.com/100451488/cordis-h2020/pull/26)
+
+| Nivel | Orden de representaciones con regresión logística, por macro-F1 | Fine-tuning de DistilBERT, macro-F1 |
+| --- | --- | ---: |
+| L1 | TF-IDF (0,6333), contexto congelado (0,5816), Word2Vec (0,5644) | 0,6673 |
+| L2 | TF-IDF (0,3980), Word2Vec (0,3030), contexto congelado (0,3001) | 0,4745 |
+
+TF-IDF encabeza ambas comparaciones de representaciones. Word2Vec y contexto
+congelado intercambian el segundo puesto. En L2 se muestran los valores de los
+manifiestos de las ejecuciones de referencia. La distancia entre Word2Vec y
+contexto congelado en L2 es de 0,0029 y su incertidumbre queda por cuantificar.
+[Ejecuciones de referencia](results/runs/)
+
+En L1, Darío comparó las predicciones de TF-IDF y contexto congelado
+sobre los mismos proyectos de validación, alineados por ID. La diferencia de macro-F1 (TF-IDF menos
+contexto) fue +0,051722, con IC percentil del 95 % de +0,030784 a +0,072553.
+El bootstrap pareado remuestreó 4.793 grupos de resúmenes, con 2.000 réplicas y
+semilla 42. El intervalo describe estas dos predicciones sobre validación.
+[Comparación de Darío](https://github.com/100451488/cordis-h2020/pull/23)
+
+### Trabajo para la entrega del 11 de diciembre
+
+1. **Darío y equipo.** Registrar el acuerdo sobre los candidatos L1, L2 y
+   extensión y los comparadores de test. Comprobar la carga de los
+   checkpoints y el orden de clases con predicciones de validación.
+   [Propuesta de selección](DECISIONES.md)
+2. **Héctor y Sandra.** Completar la revisión de reproducibilidad de la PR
+   #26 y comprobar que el código reproduce los niveles y las configuraciones
+   que se describen en los manifiestos.
+3. **Darío con el equipo.** Con la selección cerrada, calcular las predicciones
+   finales, verificarlas por ID y generar métricas globales y por clase,
+   matriz de confusión, errores entre raíces e intervalos para las comparaciones
+   principales. [Evaluador de test](src/evaluate_test.py)
+4. **Luis con el equipo.** Completar el cuaderno 04 de evaluación y extensión
+   y el informe en el README o en GitHub Pages. Incorporar curvas, tablas,
+   matriz de confusión, interpretación por clase, incertidumbre y limitaciones.
+5. **Todo el equipo.** Comprobar la reproducción desde un clon limpio y el
+   acceso público al repositorio, y preparar las diapositivas y la declaración
+   de contribuciones. Una persona entregará el enlace y los documentos en Aula
+   Global antes del 11 de diciembre a las 23:59. [Calendario](README.md#calendario-orientativo)
+
 ## Situación al 5 de diciembre de 2026
 
 Darío verificó la huella común y reprodujo con el evaluador del equipo las predicciones L2 de Héctor sobre los 4.799 proyectos de validación. Los resultados completos están en [los manifiestos de ejecución](results/runs/).

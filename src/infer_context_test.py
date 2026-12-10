@@ -1,4 +1,4 @@
-"""Inferencia reproducible en validación o test para contexto congelado (L1 y L2).
+﻿"""Inferencia reproducible en validación o test para contexto congelado (L1 y L2).
 
 Modelos congelados según DECISIONES.md y manifiestos de validación:
 - context_lr_l2: DistilBERT congelado (masked mean, 768d) + l2_only + LR (C=100.0, class_weight=None) en L2.
@@ -8,18 +8,16 @@ Protocolo sin fuga:
 - Los embeddings de `train` y del conjunto objetivo (`val` o `test`) se extraen con el
   encoder congelado (`eval()`, sin gradientes).
 - `StandardScaler` y `LogisticRegression` se ajustan exclusivamente sobre `train`.
-- Por defecto evalúa únicamente sobre `val` y verifica reproducibilidad contra los
-  manifiestos congelados. Solo accede a `test` con `--partition test`.
-
-Uso desde la raíz del proyecto:
-    python -m src.infer_context_test --partition val
-    python -m src.infer_context_test --partition test
+- En `test` exige `--confirm-frozen`, `--decision-commit` y comprobación previa en `val`,
+  y nunca lee ni evalúa las etiquetas de `test`.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
+import subprocess
 import time
 from pathlib import Path
 
@@ -57,7 +55,6 @@ FROZEN_CONTEXT_SPECS = {
     },
 }
 
-# Tolerancia de 1e-3 para absorber pequeñas diferencias float32 entre CPU y CUDA.
 DEFAULT_TOL = 0.001
 
 
@@ -92,7 +89,6 @@ def fit_and_predict_context_models(
         pred_col = f"pred_label_code_l{level}"
 
         y_train = train_df[target_col].astype(str).to_numpy()
-        y_eval = eval_df[target_col].astype(str).to_numpy()
 
         t0 = time.perf_counter()
         with threadpool_limits(limits=N_THREADS):
@@ -106,22 +102,28 @@ def fit_and_predict_context_models(
             clf.fit(X_tr, y_train)
             y_pred = clf.predict(X_ev)
         elapsed = time.perf_counter() - t0
-        metrics = evaluate_predictions(y_eval, y_pred)
+
+        metrics = None
+        if target_col in eval_df.columns:
+            y_eval = eval_df[target_col].astype(str).to_numpy()
+            metrics = evaluate_predictions(y_eval, y_pred)
 
         if verbose:
-            print(
-                f"[{name}] level=L{level} scaler={scaler_mode} C={spec['C']} -> "
-                f"macro-F1={metrics['macro_f1']:.6f}, acc={metrics['accuracy']:.6f} ({elapsed:.1f}s)"
-            )
+            msg = f"[{name}] level=L{level} scaler={scaler_mode} C={spec['C']} ({elapsed:.1f}s)"
+            if metrics is not None:
+                msg += f" -> macro-F1={metrics['macro_f1']:.6f}, acc={metrics['accuracy']:.6f}"
+            print(msg)
 
         pred_df = pd.DataFrame({"projectID": eval_ids, pred_col: y_pred})
-        outputs[name] = {
+        entry = {
             "level": level,
             "pred_column": pred_col,
             "predictions": pred_df,
-            "metrics": metrics,
             "fit_seconds": round(elapsed, 2),
         }
+        if metrics is not None:
+            entry["metrics"] = metrics
+        outputs[name] = entry
 
     return outputs
 
@@ -188,71 +190,108 @@ def load_or_extract_partition_embeddings(
     return X_train, X_eval, {"cached": False, "device": device, "extract_seconds": elapsed}
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--partition", choices=["val", "test"], default="val")
+    parser.add_argument("--output-dir", type=Path, default=Path("results/predictions"))
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--force-extract", action="store_true")
     parser.add_argument("--tol-check", type=float, default=DEFAULT_TOL)
+    parser.add_argument("--confirm-frozen", action="store_true")
+    parser.add_argument("--decision-commit", default=None)
+    parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
+
+    if args.partition == "test":
+        if not args.confirm_frozen or not args.decision_commit or not re.fullmatch(r"[0-9a-f]{40}", args.decision_commit):
+            parser.error("--partition test requiere --confirm-frozen y SHA completo en --decision-commit.")
+        subprocess.run(["git", "merge-base", "--is-ancestor", args.decision_commit, "HEAD"], check=True)
+
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    if not args.force:
+        existing = [
+            str(args.output_dir / f"{name}_{args.partition}.csv")
+            for name in FROZEN_CONTEXT_SPECS
+            if (args.output_dir / f"{name}_{args.partition}.csv").exists()
+        ]
+        if existing:
+            raise FileExistsError("Ya existen predicciones: " + ", ".join(existing) + ". Usa --force.")
 
     from src.load_splits import load_splits
 
     split_df = load_splits()
-    train_df = split_df[split_df["split"] == "train"].copy()
-    eval_df = split_df[split_df["split"] == args.partition].copy()
+    train_df = split_df[split_df["split"] == "train"].reset_index(drop=True)
+    val_df = split_df[split_df["split"] == "val"].reset_index(drop=True)
 
-    X_train, X_eval, extract_meta = load_or_extract_partition_embeddings(
+    # Auditoría obligatoria en val antes de generar test
+    X_train_val, X_val, val_meta = load_or_extract_partition_embeddings(
         train_df,
-        eval_df,
-        args.partition,
+        val_df,
+        "val",
         batch_size=args.batch_size,
         force_extract=args.force_extract,
     )
-    print(f"Embeddings ({args.partition}) listos: train={X_train.shape}, eval={X_eval.shape}, meta={extract_meta}")
-
-    results = fit_and_predict_context_models(X_train, train_df, X_eval, eval_df)
-
-    out_dir = Path("results/predictions")
-    out_dir.mkdir(parents=True, exist_ok=True)
+    print(f"Embeddings (val) listos: train={X_train_val.shape}, val={X_val.shape}, meta={val_meta}")
+    val_results = fit_and_predict_context_models(X_train_val, train_df, X_val, val_df)
 
     summary = {}
-    for name, res in results.items():
+    for name, res in val_results.items():
+        expected = FROZEN_CONTEXT_SPECS[name]["expected_val_macro_f1"]
+        observed = res["metrics"]["macro_f1"]
+        diff = abs(observed - expected)
+        if diff > args.tol_check:
+            raise AssertionError(
+                f"Desviación en {name} sobre val: obtenido {observed:.6f}, "
+                f"esperado {expected:.6f} (diff={diff:.6f} > {args.tol_check})."
+            )
         if args.partition == "val":
-            expected = FROZEN_CONTEXT_SPECS[name]["expected_val_macro_f1"]
-            diff = abs(res["metrics"]["macro_f1"] - expected)
-            if diff > args.tol_check:
-                raise AssertionError(
-                    f"Desviación en {name} sobre val: obtenido {res['metrics']['macro_f1']:.6f}, "
-                    f"esperado {expected:.6f} (diff={diff:.6f} > {args.tol_check})."
-                )
-        out_path = out_dir / f"{name}_{args.partition}.csv"
-        res["predictions"].to_csv(out_path, index=False)
-        summary[name] = {
-            "level": res["level"],
-            "macro_f1": round(res["metrics"]["macro_f1"], 6),
-            "accuracy": round(res["metrics"]["accuracy"], 6),
-            "predictions_csv": out_path.as_posix(),
-        }
+            out_path = args.output_dir / f"{name}_val.csv"
+            res["predictions"].to_csv(out_path, index=False)
+            summary[name] = {
+                "level": res["level"],
+                "macro_f1": round(observed, 6),
+                "accuracy": round(res["metrics"]["accuracy"], 6),
+                "predictions_csv": out_path.as_posix(),
+            }
 
-    manifest_path = Path(f"results/runs/context_inference_{args.partition}_manifest.json")
-    manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    manifest_path.write_text(
-        json.dumps(
-            {
-                "partition": args.partition,
-                "test_used": args.partition == "test",
-                "n_train": int(len(train_df)),
-                "n_eval": int(len(eval_df)),
-                "extraction": extract_meta,
-                "models": summary,
-            },
-            indent=2,
-            ensure_ascii=False,
-        ),
-        encoding="utf-8",
+    if args.partition == "val":
+        manifest_path = Path("results/runs/context_inference_val_manifest.json")
+        manifest_path.parent.mkdir(parents=True, exist_ok=True)
+        manifest_path.write_text(
+            json.dumps(
+                {
+                    "partition": "val",
+                    "test_used": False,
+                    "n_train": int(len(train_df)),
+                    "n_eval": int(len(val_df)),
+                    "extraction": val_meta,
+                    "models": summary,
+                },
+                indent=2,
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+        print("Verificación completada. Manifiesto:", manifest_path)
+        return
+
+    # Inferencia en test sin leer ni evaluar etiquetas
+    test_df = split_df[split_df["split"] == "test"].reset_index(drop=True)
+    eval_cols = [c for c in test_df.columns if not c.startswith("label_")]
+    X_train_test, X_test, test_meta = load_or_extract_partition_embeddings(
+        train_df,
+        test_df[eval_cols],
+        "test",
+        batch_size=args.batch_size,
+        force_extract=args.force_extract,
     )
-    print("Verificación completada. Manifiesto:", manifest_path)
+    print(f"Embeddings (test) listos: train={X_train_test.shape}, test={X_test.shape}, meta={test_meta}")
+    test_results = fit_and_predict_context_models(X_train_test, train_df, X_test, test_df[eval_cols])
+
+    for name, res in test_results.items():
+        out_path = args.output_dir / f"{name}_test.csv"
+        res["predictions"].to_csv(out_path, index=False)
+        print(f"Guardado: {out_path} ({len(res['predictions'])} filas)")
 
 
 if __name__ == "__main__":

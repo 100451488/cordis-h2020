@@ -7,7 +7,10 @@ intervalos de confianza pareados por grupos de resúmenes (`src.bootstrap`).
 Artefactos agregados generados (aptos para subir a Git; nunca incluyen filas por proyecto):
 - results/tables/test_summary.csv
 - results/tables/<model_key>_test_per_class.csv
-- results/tables/finetuning_l2_test_confusion.csv
+- results/tables/<model_key>_test_confusion.csv (L1 y L2)
+- results/tables/test_summary_l1.csv, test_summary_l2.csv, test_extension_comparison.csv
+- results/tables/finetuning_l2_test_alternative_labels.csv
+- results/tables/finetuning_l2_projected_l1_test_{per_class,confusion}.csv
 - results/tables/finetuning_l2_test_errors.csv
 - results/tables/test_bootstrap_comparisons.csv
 - results/runs/test_evaluation_run.json
@@ -112,7 +115,7 @@ def evaluate_all_test_predictions(
     test_subset = split_df.loc[split_df["split"].eq("test")].copy()
     test_subset["projectID"] = test_subset["projectID"].astype("string")
     test_indexed = test_subset.set_index("projectID")
-    if test_indexed.index.hasnans or not test_indexed.index.is_unique or test_indexed.index.str.strip().eq("").any():
+    if test_indexed.index.hasnans or not test_indexed.index.is_unique or (test_indexed.index.str.strip() == "").any():
         raise ValueError("IDs de test ausentes o duplicados.")
     groups = test_indexed["summary_group"]
     if groups.isna().any() or groups.astype(str).str.strip().eq("").any():

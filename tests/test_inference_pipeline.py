@@ -9,7 +9,8 @@ import pandas as pd
 
 from src.infer_finetuning_test import build_predictions_frame, verify_exact_reference
 from src.infer_linear_test import FROZEN_LINEAR_SPECS, fit_and_predict_linear_models
-from src.run_final_test_evaluation import FINAL_TEST_MODELS, evaluate_all_test_predictions
+from src.run_final_test_evaluation import FINAL_TEST_MODELS, evaluate_all_test_predictions, build_output_tables, validate_provenance, sha256_file
+from src.error_analysis import summarize_alternative_labels
 
 
 def _make_synthetic_split_df():
@@ -31,6 +32,7 @@ def _make_synthetic_split_df():
                         "summary": f"{text} project {idx}",
                         "summary_group": f"g_{split}_{idx}_{l2}",
                         "label_code_l2": l2,
+                        "all_label_codes_l2": [l2],
                         "label_name_l2": name2,
                         "label_code_l1": l1,
                         "label_name_l1": name1,
@@ -117,6 +119,17 @@ class TestInferencePipeline(unittest.TestCase):
             ).to_csv(ft_l1_path, index=False)
             pred_paths["finetuning_l1"] = ft_l1_path
 
+            # Completar los modelos adicionales con predicciones sintéticas.
+            for spec in FINAL_TEST_MODELS:
+                key, level = spec["model_key"], spec["level"]
+                if key not in pred_paths:
+                    path = tmp_dir / spec["filename"]
+                    pd.DataFrame({
+                        "projectID": test_df["projectID"],
+                        f"pred_label_code_l{level}": test_df[f"label_code_l{level}"],
+                    }).iloc[::-1].to_csv(path, index=False)
+                    pred_paths[key] = path
+
             labels_by_level = {1: ["21", "23"], 2: ["10", "11", "20", "21"]}
             names_by_level = {
                 1: {"21": "health", "23": "natural"},
@@ -134,11 +147,64 @@ class TestInferencePipeline(unittest.TestCase):
                 seed=42,
             )
 
+            self.assertEqual(len(FINAL_TEST_MODELS), 16)
             self.assertEqual(len(out["summary_df"]), len(FINAL_TEST_MODELS))
+            self.assertEqual(len(out["confusion_tables"]), 16)
+            self.assertEqual(out["projected_l1_metrics"]["macro_f1"], 1.0)
+            self.assertEqual(int(out["alternative_labels"].iloc[0]["official_errors"]), 0)
+            tables = build_output_tables(out)
+            self.assertEqual(len(tables["test_summary_l1.csv"][0]), 5)
+            self.assertEqual(len(tables["test_summary_l2.csv"][0]), 11)
+            for _, (frame, _) in tables.items():
+                self.assertNotIn("projectID", frame.columns)
+            records = {
+                k: {"inference_commit": "a" * 40, "prediction_sha256": sha256_file(p),
+                    **({"checkpoint_sha256": "b" * 64} if k.startswith(("finetuning_", "mlp_")) else {})}
+                for k, p in pred_paths.items()
+            }
+            self.assertEqual(len(validate_provenance(records, pred_paths)), 16)
+            records["baseline_l1"]["prediction_sha256"] = "0" * 64
+            with self.assertRaises(ValueError):
+                validate_provenance(records, pred_paths)
+            missing = dict(pred_paths)
+            del missing["baseline_l1"]
+            with self.assertRaisesRegex(ValueError, "baseline_l1"):
+                evaluate_all_test_predictions(split_df, labels_by_level, names_by_level, hierarchy, missing, repetitions=10)
+            # Un CSV con IDs duplicados debe fallar, no descartarlos.
+            p = pred_paths["baseline_l1"]
+            df = pd.read_csv(p)
+            pd.concat([df, df.iloc[[0]]]).to_csv(p, index=False)
+            with self.assertRaises(ValueError):
+                evaluate_all_test_predictions(split_df, labels_by_level, names_by_level, hierarchy, pred_paths, repetitions=10)
             self.assertEqual(len(out["bootstrap_df"]), 3)
             self.assertEqual(out["l2_error_summary"]["total_errors"], 0)
             ft_row = out["summary_df"].set_index("model_key").loc["finetuning_l2"]
             self.assertAlmostEqual(float(ft_row["macro_f1"]), 1.0, places=6)
+
+
+    def test_alternative_label_audit_does_not_change_official_errors(self):
+        truth = pd.Series(["10", "10", "20", "20"], index=["p1", "p2", "p3", "p4"])
+        pred = pd.Series(["20", "10", "10", "20"], index=["p4", "p3", "p2", "p1"])
+        # p1: error alternativo; p2: acierto; p3: error sin anotación; p4: acierto.
+        all_codes = pd.Series([["10", "20"], ["10"], ["20"], ["20"]], index=truth.index)
+        out = summarize_alternative_labels(truth, pred, all_codes, ["10", "20"])
+        total = out.iloc[0]
+        self.assertEqual(total["official_correct"], 2)
+        self.assertEqual(total["official_errors"], 2)
+        self.assertEqual(total["errors_matching_alternative"], 1)
+        self.assertEqual(total["errors_not_matching_annotation"], 1)
+        self.assertEqual(total["share_errors_matching_alternative"], 0.5)
+        self.assertEqual(total["share_matching_any_annotation"], 0.75)
+        with self.assertRaises(ValueError):
+            summarize_alternative_labels(truth, pred, all_codes.iloc[:-1], ["10", "20"])
+
+    def test_cli_requires_explicit_frozen_agreement(self):
+        from unittest.mock import patch
+        from src.run_final_test_evaluation import main
+        with patch("sys.argv", ["run_final_test_evaluation"]):
+            with self.assertRaises(SystemExit) as exc:
+                main()
+            self.assertEqual(exc.exception.code, 2)
 
 
 if __name__ == "__main__":

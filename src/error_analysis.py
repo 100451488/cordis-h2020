@@ -57,7 +57,6 @@ def summarize_alternative_labels(y_true, y_pred, all_labels, labels):
     if len(all_labels) != len(y_true) or not y_true.index.isin(all_labels.index).all():
         raise ValueError("Los IDs de las etiquetas alternativas no coinciden.")
 
-    allowed = set(labels)
     pred = y_pred.reindex(y_true.index)
     alternatives = all_labels.reindex(y_true.index)
     rows = []
@@ -67,8 +66,9 @@ def summarize_alternative_labels(y_true, y_pred, all_labels, labels):
         if not all(isinstance(code, str) for code in codes):
             raise ValueError("Las categorías alternativas deben ser códigos de texto.")
         codes = set(codes)
-        if truth not in codes or not codes.issubset(allowed):
-            raise ValueError("Etiquetas alternativas incompatibles con la taxonomía.")
+        # Una categoría válida alternativa puede no ser nunca etiqueta principal.
+        if truth not in codes or any(not code.strip() for code in codes):
+            raise ValueError("Etiquetas alternativas incompatibles con la categoría principal.")
         rows.append((truth, guess == truth, guess != truth and guess in codes, len(codes) > 1))
     frame = pd.DataFrame(rows, columns=["label_code_l2", "official_correct", "alternative_hit", "multi_label"])
     records = []

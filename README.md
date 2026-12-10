@@ -150,8 +150,8 @@ Registrar después de realizar el trabajo:
 | Fecha | Persona | Trabajo realizado | PR/commit | Comprobación | Revisor |
 | --- | --- | --- | --- | --- | --- |
 | 24–25 nov. | Darío | Datos, etiquetas y partición | #1, #2 | Regeneración local y huella de la asignación | Sandra (#1), Héctor (#2) |
-| Noviembre | Sandra | Baseline y TF-IDF + regresión logística | #5, #6 | Baseline cotejado por ID y búsqueda de 12 configuraciones | Darío |
-| Noviembre | Luis | Exploración sobre train | #7 | Soportes por clase contrastados con la partición | Darío |
+| Noviembre | Sandra | Baseline (T05), TF-IDF + LR (T06), Word2Vec + LR (T07), protocolo reproducible LR (un hilo, `tol=1e-6`, `max_iter=5000`), cuaderno 02 y revisiones con reproducción local (#1, #11, #23, #24) y de código (#17, #25, #26) | #5, #6, #8, #15, #22 | Verificación cruzada con huellas de partición y tokens (resolvió discrepancia `C=10`/`C=100`) | Darío, Héctor |
+| Nov.–Dic. | Luis | Exploración EDA (`train`) y EDA complementario, contexto congelado (DistilBERT + LR), extensión multimodal, cuaderno 04, integración de README y revisiones de MLP (#9, #26) | #7, #14, #29, #31, #37 | Validación sobre 4.799 IDs, 29+ tests unitarios y ejecución en kernel limpio | Darío, Héctor |
 | 30 nov. | Darío | Control TF-IDF directo L1 y evaluación jerárquica local | Ejecución local | Comparación sobre los mismos 4.799 IDs | Pendiente |
 
 Cada integrante debe poder defender también las decisiones comunes.
@@ -223,3 +223,10 @@ python -m src.infer_context_test --partition val
 ```
 
 Los cuadernos integrados del proyecto son `notebooks/01_datos.ipynb`, `notebooks/02_representaciones_modelos.ipynb`, `notebooks/03_finetuning.ipynb` y `notebooks/04_evaluacion_extension.ipynb`.
+
+## Reconocimiento de fuentes y asistencia de IA
+
+- **Implementación inicial (Fase 1):** asistencia de Codex revisada, ejecutada y validada sobre datos reales por Darío y el equipo (PR #1).
+- **Sandra:** utilizó **Claude** como apoyo en la implementación de T05–T07, el cuaderno 02 y la preparación de revisiones.
+- **Luis:** utilizó **Antigravity (Gemini)** como apoyo en la implementación del EDA, contexto congelado, extensión, cuaderno 04, revisión de MLP e integración documental.
+- **Darío y Héctor:** pendiente de registrar sus herramientas de apoyo al cierre final.

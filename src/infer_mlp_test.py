@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
+import subprocess
 import time
 from pathlib import Path
 
@@ -279,7 +281,7 @@ def build_features_for_partition(
         from src.preprocessing import build_or_load_tokens
 
         train_val_df = pd.concat([train_df, val_df], ignore_index=True)
-        tokens, _ = build_or_load_tokens(
+        tokens, token_signature = build_or_load_tokens(
             train_val_df["projectID"].astype(str), train_val_df["summary"]
         )
         if need_test_tokens:
@@ -297,9 +299,11 @@ def build_features_for_partition(
 
         from src.word2vec_lr import doc_vectors, load_or_train
 
-        w2v_model, _ = load_or_train(tokens, train_ids, force=False)
-        X_train = doc_vectors(tokens, train_ids, w2v_model, weighted=False)
-        X_target = doc_vectors(tokens, target_ids, w2v_model, weighted=False)
+        train_token_lists = [tokens[pid] for pid in train_ids]
+        target_token_lists = [tokens[pid] for pid in target_ids]
+        w2v_model, _, _ = load_or_train(train_token_lists, token_signature, verbose=True)
+        X_train, _ = doc_vectors(train_token_lists, w2v_model.wv)
+        X_target, _ = doc_vectors(target_token_lists, w2v_model.wv)
         _, X_target_norm = apply_dense_norm(X_train, X_target, norm_mode)
         return X_target_norm
 
@@ -354,8 +358,17 @@ def main() -> None:
         help="Opcional para mlp_context: archivo .npz con X_train y X_val / X_test ya extraídos.",
     )
     parser.add_argument("--batch-size", type=int, default=256)
+    parser.add_argument("--confirm-frozen", action="store_true", help="Confirmaci?n expl?cita tras cerrar #27.")
+    parser.add_argument("--decision-commit", default=None, help="SHA de 40 caracteres del acuerdo aprobado.")
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
+
+    if args.partition == "test":
+        if args.reference_val_csv is None:
+            parser.error("--partition test requiere --reference-val-csv para auditar validaci?n antes de test.")
+        if not args.confirm_frozen or not args.decision_commit or not re.fullmatch(r"[0-9a-f]{40}", args.decision_commit):
+            parser.error("--partition test requiere --confirm-frozen y SHA completo en --decision-commit.")
+        subprocess.run(["git", "merge-base", "--is-ancestor", args.decision_commit, "HEAD"], check=True)
 
     out_path = args.output or Path(f"results/predictions/{args.model}_{args.partition}.csv")
     if out_path.exists() and not args.force:
@@ -400,7 +413,7 @@ def main() -> None:
             print(f"Guardado: {out_path}")
             return
 
-    target_df = split_df.loc[split_df["split"].eq(args.partition)].reset_index(drop=True)
+    target_df = split_df.loc[split_df["split"].eq(args.partition), ["projectID", "summary"]].reset_index(drop=True)
     print(f"Generando predicciones de {args.model} sobre `{args.partition}` ({len(target_df)} proyectos)...")
     X_target = build_features_for_partition(
         args.model,

@@ -40,6 +40,46 @@ class TabularMLP(nn.Module):
         return self.net(x)
 
 
+class RegularizedTextMLP(nn.Module):
+    """MLP regularizada para representaciones dispersas de alta dimensión (TF-IDF)."""
+
+    def __init__(
+        self,
+        input_dim: int,
+        num_classes: int = 39,
+        hidden_dim: int = 256,
+        dropout: float = 0.55,
+        input_dropout: float = 0.2,
+    ) -> None:
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Dropout(input_dropout),
+            nn.Linear(input_dim, hidden_dim),
+            nn.LayerNorm(hidden_dim),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.Linear(hidden_dim, num_classes),
+        )
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.net(x)
+
+
+def compute_smoothed_class_weights(
+    y: np.ndarray,
+    num_classes: int = 39,
+    power: float = 0.5,
+) -> torch.Tensor:
+    """Calcula pesos por clase suavizados (N / (K * n_c))^power normalizados a media 1."""
+    if power == 0.0:
+        return torch.ones(num_classes, dtype=torch.float32)
+    y_arr = np.asarray(y, dtype=np.int64)
+    counts = np.bincount(y_arr, minlength=num_classes).astype(np.float64)
+    weights = (len(y_arr) / (num_classes * np.maximum(counts, 1.0))) ** power
+    weights = weights / weights.mean()
+    return torch.tensor(weights, dtype=torch.float32)
+
+
 def _extract_batch(
     X: np.ndarray | sp.spmatrix, indices: np.ndarray, device: torch.device
 ) -> torch.Tensor:
@@ -58,13 +98,15 @@ def evaluate_mlp(
     batch_size: int = 256,
     device: torch.device | str | None = None,
 ) -> dict[str, float | np.ndarray]:
-    """Evalúa loss, accuracy y macro-F1 global sobre todo el conjunto."""
+    """Evalúa loss (invariante al tamaño de lote), accuracy y macro-F1 global."""
     dev = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
     model.eval()
 
     n_samples = X.shape[0]
-    total_loss = 0.0
+    weighted_loss_sum = 0.0
+    total_weight = 0.0
     all_preds: list[np.ndarray] = []
+    crit_weights = getattr(criterion, "weight", None)
 
     with torch.no_grad():
         for start in range(0, n_samples, batch_size):
@@ -75,18 +117,29 @@ def evaluate_mlp(
             logits = model(xb)
             loss = criterion(logits, yb)
 
-            total_loss += loss.item() * len(idx)
+            if crit_weights is not None:
+                batch_w = float(crit_weights[yb].sum().item())
+            else:
+                batch_w = float(len(idx))
+
+            weighted_loss_sum += float(loss.item()) * batch_w
+            total_weight += batch_w
             preds = logits.argmax(dim=1).cpu().numpy()
             all_preds.append(preds)
 
     y_pred = np.concatenate(all_preds, axis=0)
     return {
-        "loss": total_loss / n_samples,
+        "loss": weighted_loss_sum / max(total_weight, 1e-12),
         "accuracy": float(accuracy_score(y, y_pred)),
-        "macro_f1": float(f1_score(
-            y, y_pred, labels=np.arange(logits.shape[1]),
-            average="macro", zero_division=0,
-        )),
+        "macro_f1": float(
+            f1_score(
+                y,
+                y_pred,
+                labels=np.arange(logits.shape[1]),
+                average="macro",
+                zero_division=0,
+            )
+        ),
         "y_pred": y_pred,
     }
 
@@ -106,8 +159,17 @@ def train_mlp(
     seed: int = 42,
     device: torch.device | str | None = None,
     checkpoint_path: str | Path | None = None,
-) -> tuple[TabularMLP, dict]:
-    """Entrena TabularMLP con CrossEntropyLoss y restaura el mejor checkpoint por macro-F1."""
+    weight_power: float = 0.0,
+    label_smoothing: float = 0.0,
+    use_cosine_scheduler: bool = False,
+    model: nn.Module | None = None,
+) -> tuple[nn.Module, dict]:
+    """Entrena una MLP multiclase y restaura el mejor checkpoint por macro-F1 en validación.
+
+    Mantiene retrocompatibilidad completa con la firma original e incorpora soporte opcional
+    para pesos por clase suavizados (`weight_power`), `label_smoothing`, planificador coseno
+    (`use_cosine_scheduler`) y arquitectura personalizada (`model`).
+    """
     rng = np.random.default_rng(seed)
     torch.manual_seed(seed)
     if torch.cuda.is_available():
@@ -117,19 +179,34 @@ def train_mlp(
     y_train_arr = np.asarray(y_train, dtype=np.int64)
     y_val_arr = np.asarray(y_val, dtype=np.int64)
 
-    model = TabularMLP(
-        input_dim=X_train.shape[1],
-        num_classes=num_classes,
-        hidden_dims=hidden_dims,
-        dropout=dropout,
-    ).to(dev)
+    if model is None:
+        net: nn.Module = TabularMLP(
+            input_dim=X_train.shape[1],
+            num_classes=num_classes,
+            hidden_dims=hidden_dims,
+            dropout=dropout,
+        ).to(dev)
+    else:
+        net = model.to(dev)
 
-    criterion = nn.CrossEntropyLoss()
-    optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=weight_decay)
+    cls_weights = (
+        compute_smoothed_class_weights(
+            y_train_arr, num_classes=num_classes, power=weight_power
+        ).to(dev)
+        if weight_power > 0.0
+        else None
+    )
+    criterion = nn.CrossEntropyLoss(weight=cls_weights, label_smoothing=label_smoothing)
+    optimizer = torch.optim.AdamW(net.parameters(), lr=lr, weight_decay=weight_decay)
+    scheduler = (
+        torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
+        if use_cosine_scheduler
+        else None
+    )
 
     best_val_f1 = -1.0
     best_epoch = -1
-    best_state = copy.deepcopy(model.state_dict())
+    best_state = copy.deepcopy(net.state_dict())
     history: list[dict[str, float | int]] = []
 
     n_train = X_train.shape[0]
@@ -139,9 +216,10 @@ def train_mlp(
         raise ValueError("batch_size debe ser al menos 2 para BatchNorm.")
 
     for epoch in range(1, epochs + 1):
-        model.train()
+        net.train()
         perm = rng.permutation(n_train)
-        running_loss = 0.0
+        running_weighted_loss = 0.0
+        running_weight_denom = 0.0
 
         # Mantener lotes de al menos dos y próximos a batch_size.
         requested_batches = (n_train + batch_size - 1) // batch_size
@@ -152,16 +230,25 @@ def train_mlp(
             yb = torch.as_tensor(y_train_arr[idx], dtype=torch.long, device=dev)
 
             optimizer.zero_grad()
-            logits = model(xb)
+            logits = net(xb)
             loss = criterion(logits, yb)
             loss.backward()
             optimizer.step()
 
-            running_loss += loss.item() * len(idx)
+            batch_w = (
+                float(cls_weights[yb].sum().item())
+                if cls_weights is not None
+                else float(len(idx))
+            )
+            running_weighted_loss += float(loss.item()) * batch_w
+            running_weight_denom += batch_w
 
-        train_loss = running_loss / n_train
+        if scheduler is not None:
+            scheduler.step()
+
+        train_loss = running_weighted_loss / max(running_weight_denom, 1e-12)
         val_metrics = evaluate_mlp(
-            model, X_val, y_val_arr, criterion, batch_size=batch_size, device=dev
+            net, X_val, y_val_arr, criterion, batch_size=batch_size, device=dev
         )
 
         record = {
@@ -176,9 +263,9 @@ def train_mlp(
         if val_metrics["macro_f1"] > best_val_f1:
             best_val_f1 = float(val_metrics["macro_f1"])
             best_epoch = epoch
-            best_state = copy.deepcopy(model.state_dict())
+            best_state = copy.deepcopy(net.state_dict())
 
-    model.load_state_dict(best_state)
+    net.load_state_dict(best_state)
 
     if checkpoint_path is not None:
         ckpt_file = Path(checkpoint_path)
@@ -190,48 +277,17 @@ def train_mlp(
                 "num_classes": num_classes,
                 "hidden_dims": list(hidden_dims),
                 "dropout": dropout,
+                "weight_power": weight_power,
+                "label_smoothing": label_smoothing,
+                "use_cosine_scheduler": use_cosine_scheduler,
                 "best_epoch": best_epoch,
                 "best_val_macro_f1": best_val_f1,
             },
             ckpt_file,
         )
 
-    return model, {
+    return net, {
         "best_epoch": best_epoch,
         "best_val_macro_f1": best_val_f1,
         "history": history,
     }
-
-class RegularizedTextMLP(nn.Module):
-    """MLP regularizada con LayerNorm y feature-dropout para TF-IDF disperso."""
-
-    def __init__(
-        self,
-        input_dim: int,
-        num_classes: int = 39,
-        hidden_dim: int = 256,
-        dropout: float = 0.6,
-        input_dropout: float = 0.2,
-    ) -> None:
-        super().__init__()
-        self.net = nn.Sequential(
-            nn.Dropout(input_dropout),
-            nn.Linear(input_dim, hidden_dim),
-            nn.LayerNorm(hidden_dim),
-            nn.GELU(),
-            nn.Dropout(dropout),
-            nn.Linear(hidden_dim, num_classes),
-        )
-
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return self.net(x)
-
-
-def compute_smoothed_class_weights(
-    y: np.ndarray, num_classes: int = 39, power: float = 0.65
-) -> torch.Tensor:
-    """Calcula pesos de clase suavizados (N / (K * n_c))^power normalizados a media 1."""
-    counts = np.bincount(y, minlength=num_classes).astype(np.float64)
-    weights = (len(y) / (num_classes * np.maximum(counts, 1.0))) ** power
-    weights = weights / weights.mean()
-    return torch.tensor(weights, dtype=torch.float32)

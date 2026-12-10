@@ -37,11 +37,11 @@ La media conserva parte de la información semántica aprendida, pero pierde el 
 
 | Representación y clasificador | Macro-F1 L2 | Accuracy L2 | Macro-F1 L1 | Accuracy L1 |
 |---|---:|---:|---:|---:|
-| Baseline mayoritario | 0,0050 | — | 0,0938 | 0,3913 |
+| Baseline mayoritario | 0,0050 | 0,1081 | 0,0938 | 0,3913 |
 | TF-IDF + LR | 0,3980 | 0,5295 | 0,6333 | 0,6791 |
 | Word2Vec + LR | 0,3030 | 0,4545 | 0,5644 | 0,6443 |
 
-Se omite accuracy L2 del baseline porque no está identificada en los manifiestos consultados; incorporar únicamente cuando se verifique el registro original. La diferencia descriptiva TF-IDF menos Word2Vec es de 0,0950 en L2 y 0,0689 en L1. Con las representaciones y búsquedas estudiadas, TF-IDF obtiene mayor macro-F1 en ambos niveles. La clasificación L1 obtiene mejores métricas, de forma consistente con un objetivo más agregado; no comparar directamente las métricas de los dos niveles como si tuvieran la misma dificultad.
+La accuracy L2 del baseline se obtiene de la tabla de soporte publicada: biological sciences (código 49), 2.425 proyectos en train y 519 en validación. Así, accuracy = 519/4.799 = 0,108148 y macro-F1 = [2p/(1+p)]/39 = 0,005005, con p = 519/4.799. En L1 la raíz mayoritaria es natural sciences (23), con 8.768 proyectos en train y 1.878 en validación; accuracy = 1.878/4.799 = 0,391332 y macro-F1 = 0,093755. Los soportes, no las predicciones de test, son la fuente de estas cifras. La diferencia descriptiva TF-IDF menos Word2Vec es de 0,0950 en L2 y 0,0689 en L1. Con las representaciones y búsquedas estudiadas, TF-IDF obtiene mayor macro-F1 en ambos niveles. La clasificación L1 obtiene mejores métricas, de forma consistente con un objetivo más agregado; no comparar directamente las métricas de los dos niveles como si tuvieran la misma dificultad.
 
 Al utilizar el mismo tipo de clasificador se reduce una fuente de variación, aunque cada representación tiene su propia rejilla, escalado y dimensionalidad. No se concluye que TF-IDF sea universalmente superior a Word2Vec. La hipótesis de que los términos especializados y bigramas distinguen temas científicos es compatible con los resultados, pero no se ha aislado causalmente. La media Word2Vec de 200 dimensiones de esta LR no es idéntica a la representación de 300 dimensiones utilizada por la MLP; esa comparación cambia también la representación.
 
@@ -56,6 +56,7 @@ La huella de entrada del Word2Vec L2 histórico difiere de la de TF-IDF, y su ma
 - [Preprocesamiento](../src/preprocessing.py), [baseline](../src/baseline.py), [TF-IDF](../src/tfidf_lr.py), [Word2Vec](../src/word2vec_lr.py), [inferencia fija](../src/infer_classical_test.py).
 - Manifiestos: [TF-IDF L2](../results/runs/tfidf_lr_run.json), [TF-IDF L1](../results/runs/tfidf_lr_l1_run.json), [Word2Vec L2](../results/runs/w2v_lr_run.json), [Word2Vec L1](../results/runs/w2v_lr_l1_run.json).
 - Búsquedas: [TF-IDF L2](../results/tables/tfidf_lr_validation_search.csv), [TF-IDF L1](../results/tables/tfidf_lr_l1_validation_search.csv), [Word2Vec L2](../results/tables/w2v_lr_validation_search.csv), [Word2Vec L1](../results/tables/w2v_lr_l1_validation_search.csv).
+- [Soporte por clase y partición](../results/tables/class_support_by_split.csv), [distribución L1 train](../results/tables/train_class_distribution_l1.csv) y [notebook 02](../notebooks/02_representaciones_modelos.ipynb) (cálculo del baseline).
 - [OOV L2](../results/tables/w2v_oov_by_split.csv), [OOV L1](../results/tables/w2v_l1_oov_by_split.csv), [revisión TF-IDF](REVISION_TFIDF.md), [revisión Word2Vec](REVISION_WORD2VEC.md).
 - [PR #5](https://github.com/100451488/cordis-h2020/pull/5), [PR #6](https://github.com/100451488/cordis-h2020/pull/6), [PR #8](https://github.com/100451488/cordis-h2020/pull/8), [PR #27](https://github.com/100451488/cordis-h2020/pull/27), [PR #32](https://github.com/100451488/cordis-h2020/pull/32).
 
@@ -81,5 +82,24 @@ La inferencia sobre test solo se realiza después de aprobar #27, con `--partiti
 - ¿Por qué macro-F1? Para dar el mismo peso a cada clase y no ocultar errores de clases minoritarias.
 - ¿Por qué no afirmar que TF-IDF siempre es mejor? La conclusión solo se aplica a los experimentos fijados.
 - ¿Qué se hace si no coinciden los resultados históricos? Auditar procedencia, entorno y validación; registrar la decisión antes de test, sin elegir la reproducción según sus métricas de test.
+
+## Comparación de representaciones con regresión logística (contexto de la aportación)
+
+Para el informe global, las tres representaciones se comparan sobre el mismo objetivo, la misma división y el mismo tipo de clasificador. El contexto congelado es la aportación de Luis; se incluye únicamente para situar los modelos clásicos.
+
+| Representación | Macro-F1 L2 | Macro-F1 L1 |
+|---|---:|---:|
+| TF-IDF | 0,3980 | 0,6333 |
+| Word2Vec | 0,3030 | 0,5644 |
+| DistilBERT congelado | 0,3001 | 0,5816 |
+
+TF-IDF lidera ambos controles de validación. Word2Vec y contexto congelado cambian de orden entre niveles; en L2 la diferencia puntual es de 0,0029, insuficiente para afirmar una ventaja estadísticamente estable sin una comparación específica. En L1 el contexto supera a Word2Vec en 0,0172. Esta tabla no atribuye a Sandra el desarrollo contextual ni convierte la clasificación L1 en una proyección L2. Fuentes: [contexto L2](../results/runs/context_lr_run.json), [contexto L1](../results/runs/context_lr_l1_run.json) y manifiestos clásicos.
+
+## Cierre operativo para el equipo
+
+- Darío asumió las configuraciones finales y el script de inferencia clásica de #32; esa PR está fusionada. Las comprobaciones de validación fueron comunicadas como satisfactorias por Darío; no se ha verificado aquí la salida exacta de su terminal.
+- La PR #33, también fusionada, define el evaluador global y el contrato de archivos en `docs/EVALUACION_FINAL.md`. El productor clásico debe generar los seis CSV una vez autorizado test, y conservar sus hashes y el manifiesto privado. TF-IDF L1 es un único productor; la referencia de extensión L2 se mantiene separada.
+- La contribución de Sandra debe describir su implementación original de T05–T07 y el notebook 02, no atribuirle la inferencia posterior de Darío ni los controles que hicieron otros compañeros. Sandra revisará la redacción y su parte de defensa.
+- Luis puede incorporar las secciones anteriores y sus referencias al README sin esperar a test. Reservar la discusión de test para las cifras reales; evitar duplicar texto de metodología común.
 
 **Pendiente de cierre:** Luis integra estas secciones en README junto a la comparación de contexto congelado, redes neuronales, extensión y resultados finales. Sandra revisa la redacción, sus contribuciones y las dos diapositivas. No insertar métricas ficticias de test.

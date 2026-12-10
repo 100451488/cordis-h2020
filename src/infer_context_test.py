@@ -1,16 +1,4 @@
-﻿"""Inferencia reproducible en validación o test para contexto congelado (L1 y L2).
-
-Modelos congelados según DECISIONES.md y manifiestos de validación:
-- context_lr_l2: DistilBERT congelado (masked mean, 768d) + l2_only + LR (C=100.0, class_weight=None) en L2.
-- context_lr_l1: DistilBERT congelado (masked mean, 768d) + StandardScaler (train) + LR (C=1.0, class_weight=None) en L1.
-
-Protocolo sin fuga:
-- Los embeddings de `train` y del conjunto objetivo (`val` o `test`) se extraen con el
-  encoder congelado (`eval()`, sin gradientes).
-- `StandardScaler` y `LogisticRegression` se ajustan exclusivamente sobre `train`.
-- En `test` exige `--confirm-frozen`, `--decision-commit` y comprobación previa en `val`,
-  y nunca lee ni evalúa las etiquetas de `test`.
-"""
+﻿"""Inferencia reproducible en validación o test para contexto congelado (L1 y L2)."""
 
 from __future__ import annotations
 
@@ -67,7 +55,6 @@ def fit_and_predict_context_models(
     models: list[str] | None = None,
     verbose: bool = True,
 ) -> dict[str, dict]:
-    """Ajusta los modelos de contexto congelado solo con `train_df` y predice en `eval_df`."""
     selected = list(FROZEN_CONTEXT_SPECS) if models is None else list(models)
     unknown = [m for m in selected if m not in FROZEN_CONTEXT_SPECS]
     if unknown:
@@ -87,7 +74,6 @@ def fit_and_predict_context_models(
         level = spec["level"]
         target_col = f"label_code_l{level}"
         pred_col = f"pred_label_code_l{level}"
-
         y_train = train_df[target_col].astype(str).to_numpy()
 
         t0 = time.perf_counter()
@@ -136,7 +122,6 @@ def load_or_extract_partition_embeddings(
     batch_size: int = 64,
     force_extract: bool = False,
 ) -> tuple[np.ndarray, np.ndarray, dict]:
-    """Carga embeddings en caché si coinciden los IDs, o los extrae con DistilBERT."""
     import torch
     from transformers import AutoModel, AutoTokenizer
 
@@ -154,11 +139,7 @@ def load_or_extract_partition_embeddings(
             and str(data["model_name"]) == MODEL_NAME
             and int(data["max_length"]) == MAX_LENGTH
         ):
-            return (
-                data["X_train"],
-                data[x_eval_key],
-                {"cached": True, "cache_path": str(cache_path)},
-            )
+            return data["X_train"], data[x_eval_key], {"cached": True, "cache_path": str(cache_path)}
 
     tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
     model = AutoModel.from_pretrained(MODEL_NAME)
@@ -223,13 +204,8 @@ def main() -> None:
     train_df = split_df[split_df["split"] == "train"].reset_index(drop=True)
     val_df = split_df[split_df["split"] == "val"].reset_index(drop=True)
 
-    # Auditoría obligatoria en val antes de generar test
     X_train_val, X_val, val_meta = load_or_extract_partition_embeddings(
-        train_df,
-        val_df,
-        "val",
-        batch_size=args.batch_size,
-        force_extract=args.force_extract,
+        train_df, val_df, "val", batch_size=args.batch_size, force_extract=args.force_extract
     )
     print(f"Embeddings (val) listos: train={X_train_val.shape}, val={X_val.shape}, meta={val_meta}")
     val_results = fit_and_predict_context_models(X_train_val, train_df, X_val, val_df)
@@ -241,8 +217,7 @@ def main() -> None:
         diff = abs(observed - expected)
         if diff > args.tol_check:
             raise AssertionError(
-                f"Desviación en {name} sobre val: obtenido {observed:.6f}, "
-                f"esperado {expected:.6f} (diff={diff:.6f} > {args.tol_check})."
+                f"Desviación en {name} sobre val: obtenido {observed:.6f}, esperado {expected:.6f} (diff={diff:.6f})."
             )
         if args.partition == "val":
             out_path = args.output_dir / f"{name}_val.csv"
@@ -275,15 +250,10 @@ def main() -> None:
         print("Verificación completada. Manifiesto:", manifest_path)
         return
 
-    # Inferencia en test sin leer ni evaluar etiquetas
     test_df = split_df[split_df["split"] == "test"].reset_index(drop=True)
     eval_cols = [c for c in test_df.columns if not c.startswith("label_")]
     X_train_test, X_test, test_meta = load_or_extract_partition_embeddings(
-        train_df,
-        test_df[eval_cols],
-        "test",
-        batch_size=args.batch_size,
-        force_extract=args.force_extract,
+        train_df, test_df[eval_cols], "test", batch_size=args.batch_size, force_extract=args.force_extract
     )
     print(f"Embeddings (test) listos: train={X_train_test.shape}, test={X_test.shape}, meta={test_meta}")
     test_results = fit_and_predict_context_models(X_train_test, train_df, X_test, test_df[eval_cols])

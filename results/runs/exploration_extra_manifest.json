@@ -1,0 +1,24 @@
+{
+  "created_utc": "2026-12-10T16:58:22.738904+00:00",
+  "purpose": "eda_complementario_train",
+  "split_used": "train",
+  "total_project_count": 31982,
+  "train_project_count": 22388,
+  "split_canonical_sha256": "ead4a3403dd956317f73ea7031b5341cd8b91f8d58b0a7b54d736ef6f98f7460",
+  "versions": {
+    "python": "3.14.7",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0",
+    "scipy": "1.18.1",
+    "scikit_learn": "1.9.1",
+    "matplotlib": "3.11.2"
+  },
+  "output_sha256": {
+    "results/tables/train_projects_by_year.csv": "fc1ab76daf0f79c54870d064646583c27790d7d11cb85a619b7a44ae30a16834",
+    "results/tables/train_top_countries.csv": "34607755055cc7499bc71ecd7b7f02b9cf09fdd4dfe895bba868dfeb8805b61f",
+    "results/tables/train_top_terms.csv": "72f62f1d75946dae399eff934695bc51ac8efd8bdd525b457c6a71ab26ef00fa",
+    "results/figures/train_projects_by_year.png": "e4bb58b6d39e39c150ae5c40f8a4517cc51c4372bea8d9eb8a733e116a6f377d",
+    "results/figures/train_top_countries.png": "9b626ab720bd7b883d971adbacf3b1c5125a1287537ead3aee13dc6c542c7fcb",
+    "results/figures/train_top_terms.png": "3b1ffeff79fdae16ea48dc93a6ed4f640ea65e4a69bb68858b8006a6fedce1b8"
+  }
+}

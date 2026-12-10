@@ -4,6 +4,11 @@ Recarga los pesos congelados (`distilbert_finetuned_best.pt` para L2 o
 `distilbert_finetuned_l1_best.pt` para L1) sobre la revisión fija de Hugging Face
 `12040accade4e8a0f71eabdb258fecc2e7e948be` sin reentrenar.
 
+<<<<<<< HEAD
+Uso desde la raíz del proyecto (recomendado con GPU):
+    python -m src.infer_finetuning_test --level 2 --checkpoint checkpoints/distilbert_finetuned_best.pt --partition val --reference-val-csv results/predictions/finetuning_l2_val.csv
+    python -m src.infer_finetuning_test --level 1 --checkpoint checkpoints/distilbert_finetuned_l1_best.pt --partition val --reference-val-csv results/predictions/finetuning_l1_val.csv
+=======
 Protocolo de seguridad:
 - Por defecto predice sobre `val` (`--partition val`) para auditar el checkpoint.
 - Con `--reference-val-csv` comprueba coincidencia exacta 4.799/4.799 en `val`
@@ -13,12 +18,15 @@ Protocolo de seguridad:
 Uso desde la raíz del proyecto (recomendado con GPU):
     python -m src.infer_finetuning_test --level 2 --checkpoint checkpoints/distilbert_finetuned_best.pt --partition test
     python -m src.infer_finetuning_test --level 1 --checkpoint checkpoints/distilbert_finetuned_l1_best.pt --partition test
+>>>>>>> origin/main
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
+import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -166,8 +174,17 @@ def main() -> None:
     )
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--no-fp16", action="store_true", help="Desactiva autocast float16 en CUDA.")
+    parser.add_argument("--confirm-frozen", action="store_true", help="Confirmaci?n expl?cita tras cerrar #27.")
+    parser.add_argument("--decision-commit", default=None, help="SHA de 40 caracteres del acuerdo aprobado.")
     parser.add_argument("--force", action="store_true", help="Sobrescribe el CSV de salida si ya existe.")
     args = parser.parse_args()
+
+    if args.partition == "test":
+        if args.reference_val_csv is None:
+            parser.error("--partition test requiere --reference-val-csv para auditar validaci?n antes de test.")
+        if not args.confirm_frozen or not args.decision_commit or not re.fullmatch(r"[0-9a-f]{40}", args.decision_commit):
+            parser.error("--partition test requiere --confirm-frozen y SHA completo en --decision-commit.")
+        subprocess.run(["git", "merge-base", "--is-ancestor", args.decision_commit, "HEAD"], check=True)
 
     out_path = args.output or Path(f"results/predictions/finetuning_l{args.level}_{args.partition}.csv")
     if out_path.exists() and not args.force:
@@ -201,7 +218,7 @@ def main() -> None:
             print(f"Guardado: {out_path}")
             return
 
-    target_df = split_df.loc[split_df["split"].eq(args.partition)].reset_index(drop=True)
+    target_df = split_df.loc[split_df["split"].eq(args.partition), ["projectID", "summary"]].reset_index(drop=True)
     print(f"Generando predicciones L{args.level} sobre `{args.partition}` ({len(target_df)} proyectos)...")
     pred_indices = predict_indices_with_checkpoint(
         target_df["summary"].fillna("").astype(str).tolist(),

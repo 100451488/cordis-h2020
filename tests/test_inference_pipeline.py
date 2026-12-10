@@ -207,5 +207,80 @@ class TestInferencePipeline(unittest.TestCase):
             self.assertEqual(exc.exception.code, 2)
 
 
+# --- Pruebas unitarias de inferencia neuronal (fine-tuning L1/L2 y MLP) ---
+import tempfile as _tempfile
+import unittest as _unittest
+from pathlib import Path as _Path
+
+import numpy as _np
+import scipy.sparse as _sp
+import torch as _torch
+
+from src.infer_finetuning_test import (
+    build_predictions_frame as _build_predictions_frame,
+    verify_exact_reference as _verify_exact_reference,
+)
+from src.infer_mlp_test import (
+    RegularizedTextMLP as _RegularizedTextMLP,
+    apply_dense_norm as _apply_dense_norm,
+    load_mlp_checkpoint as _load_mlp_checkpoint,
+    predict_mlp_indices as _predict_mlp_indices,
+)
+from src.models import TabularMLP as _TabularMLP
+
+
+class TestNeuralInferencePipeline(_unittest.TestCase):
+    def test_finetuning_helpers_and_exact_reference_verification(self):
+        idx_to_code = ["10", "11", "20", "21"]
+        pred_df = _build_predictions_frame(["P1", "P2", "P3"], [0, 2, 1], idx_to_code, level=2)
+        self.assertEqual(pred_df["pred_label_code_l2"].tolist(), ["10", "20", "11"])
+
+        with _tempfile.TemporaryDirectory() as tmp:
+            ref_csv = _Path(tmp) / "ref.csv"
+            pred_df.to_csv(ref_csv, index=False)
+            n_exact, total = _verify_exact_reference(pred_df, ref_csv, level=2)
+            self.assertEqual((n_exact, total), (3, 3))
+
+            altered = pred_df.copy()
+            altered.loc[1, "pred_label_code_l2"] = "21"
+            n_exact2, total2 = _verify_exact_reference(altered, ref_csv, level=2)
+            self.assertEqual((n_exact2, total2), (2, 3))
+
+    def test_regularized_text_mlp_checkpoint_reload_and_sparse_inference(self):
+        _torch.manual_seed(42)
+        model = _RegularizedTextMLP(input_dim=20, num_classes=6, hidden_dim=16, dropout=0.6)
+        model.eval()
+        X_sparse = _sp.random(15, 20, density=0.3, format="csr", random_state=42, dtype=_np.float32)
+
+        with _torch.no_grad():
+            expected = model(_torch.from_numpy(X_sparse.toarray())).argmax(dim=1).numpy()
+
+        with _tempfile.TemporaryDirectory() as tmp:
+            ckpt = _Path(tmp) / "mlp_tfidf_best.pt"
+            _torch.save(model.state_dict(), ckpt)
+            reloaded = _load_mlp_checkpoint(ckpt, device="cpu")
+            observed = _predict_mlp_indices(reloaded, X_sparse, batch_size=4, device="cpu")
+            _np.testing.assert_array_equal(observed, expected)
+
+    def test_tabular_mlp_checkpoint_reload_and_train_only_standardization(self):
+        _torch.manual_seed(42)
+        model = _TabularMLP(input_dim=12, num_classes=4, hidden_dims=(16, 8), dropout=0.35)
+        model.eval()
+        rng = _np.random.default_rng(42)
+        X_train = rng.normal(loc=5.0, scale=2.0, size=(30, 12)).astype(_np.float32)
+        X_eval = rng.normal(loc=5.0, scale=2.0, size=(10, 12)).astype(_np.float32)
+
+        _, X_eval_std = _apply_dense_norm(X_train, X_eval, "std")
+        with _torch.no_grad():
+            expected = model(_torch.from_numpy(X_eval_std)).argmax(dim=1).numpy()
+
+        with _tempfile.TemporaryDirectory() as tmp:
+            ckpt = _Path(tmp) / "mlp_ctx_best.pt"
+            _torch.save({"model_state_dict": model.state_dict()}, ckpt)
+            reloaded = _load_mlp_checkpoint(ckpt, device="cpu")
+            observed = _predict_mlp_indices(reloaded, X_eval_std, batch_size=3, device="cpu")
+            _np.testing.assert_array_equal(observed, expected)
+
+
 if __name__ == "__main__":
-    unittest.main()
+    _unittest.main()

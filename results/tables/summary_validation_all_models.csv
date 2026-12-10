@@ -1,0 +1,14 @@
+level,model,macro_f1_val,accuracy_val,source
+L1,DistilBERT Fine-tuning (L1),0.6673,0.7147,results/runs/finetuning_l1_run.json
+L1,TF-IDF + LR (L1),0.6333,0.6791,results/runs/tfidf_lr_l1_run.json
+L1,Contexto congelado + LR (L1),0.5816224249068241,0.6382579704105021,results/runs/context_lr_l1_run.json
+L1,Word2Vec + LR (L1),0.5644,0.6443,results/runs/w2v_lr_l1_run.json
+L1,Baseline mayoritario (L1),0.093755,0.391332,baseline_l1_val
+L2,DistilBERT Fine-tuning,0.4745,0.5893,results/runs/finetuning_run.json
+L2,TF-IDF + LR,0.398,0.5295,results/runs/tfidf_lr_run.json
+L2,MLP + TF-IDF,0.39472256924416654,0.491769118566368,results/runs/mlp_tfidf_run.json
+L2,MLP + Word2Vec,0.3495769709591149,0.45613669514482186,results/runs/mlp_w2v_run.json
+L2,MLP + Contexto congelado,0.3463,0.4436,results/runs/mlp_context_run.json
+L2,Word2Vec + LR,0.303,0.4545,results/runs/w2v_lr_run.json
+L2,Contexto congelado + LR,0.3001056133030608,0.44759324859345695,results/runs/context_lr_run.json
+L2,Baseline mayoritario (L2),0.005,0.1081,baseline_l2_val

@@ -188,3 +188,38 @@ python -m pytest tests/test_mlp.py tests/test_mlp_review.py -v
 ```
 
 La correspondencia entre las salidas `0–38` de la MLP y los códigos EuroSciVoc de nivel 2 se guarda en `results/tables/mlp_label_mapping.json`.
+
+## Análisis exploratorio (EDA sobre `train`)
+
+El análisis exploratorio se ha realizado exclusivamente sobre los `22.388` proyectos de `train` para no contaminar `val` ni `test`:
+
+- **Fuerte desbalanceo de clases:** en Nivel 1 (`6` raíces), `natural sciences` concentra el `39,16 %` (`8.768`), frente a `humanities` (`3,59 %`) y `agricultural sciences` (`2,02 %`). En Nivel 2 (`39` clases), el soporte va de `2.425` proyectos (`biological sciences`) a `6` (`other medical sciences`, con `6/2/1` en `train/val/test`). Esto justifica seleccionar los modelos por **macro-F1**.
+- **Longitud de `summary` y truncamiento:** mediana de `276` palabras (`366` tokens en DistilBERT); solo el `0,0849 %` en `train` (`19` proyectos) y `0,1250 %` en `val` (`6`) superan `max_length=512` tokens.
+- **Distribución temporal, geográfica y léxica:** el grueso de proyectos se inicia entre `2015` y `2021` (pico en `2019` con `3.388`), liderado por `UK`, `ES`, `DE`, `FR` e `IT`. Los términos más frecuentes sin *stopwords* (`project`, `new`, `research`, `based`, `development`) reflejan vocabulario transversal de convocatoria, motivo por el cual `max_df=0.5` en TF-IDF filtra términos poco discriminativos.
+
+![Distribución de clases Nivel 1 en train](results/figures/train_class_distribution_l1.png)
+![Distribución de clases Nivel 2 en train](results/figures/train_class_distribution_l2.png)
+![Distribución temporal de proyectos en train](results/figures/train_projects_by_year.png)
+![Top 15 países coordinadores en train](results/figures/train_top_countries.png)
+![Top 25 términos frecuentes en train](results/figures/train_top_terms.png)
+
+## Comparativa de modelos y extensión multimodal (validación)
+
+Bajo la partición común (`train=22.388`, `val=4.799`, `test=4.795` reservado):
+
+- **Representaciones y modelos:** en Nivel 2 lideran `DistilBERT Fine-tuning` (`0,4745` macro-F1, `0,5893` accuracy), seguido de `TF-IDF + LR` (`0,3980`) y `MLP + TF-IDF` (`0,3947`). En representaciones densas (`Word2Vec` y `DistilBERT` congelado), la MLP no lineal mejora claramente sobre la Regresión Logística (`0,3496` y `0,3463` frente a `0,3030` y `0,3001`). En Nivel 1 directo, `DistilBERT Fine-tuning` alcanza `0,6673` frente a `0,6333` de `TF-IDF + LR`.
+- **Extensión multimodal:** usando `TF-IDF (1–2)` y metadatos limpios (`totalCost`, `ecMaxContribution` con `log1p`, duración, `coordinatorCountry`, países únicos en `countryContr` incluyendo contribución cero y `fundingScheme`, imputados y escalados solo con `train`), **solo texto** obtiene `0,3986` macro-F1, **solo metadatos** `0,0635` y la **combinación** `0,3893` (IC 95 % por grupos de `combinación - texto`: `[−0,026882, +0,008141]`). Los metadatos aportan señal débil sobre el baseline (`0,0050`), pero al concatenarse con TF-IDF añaden ruido administrativo y no mejoran al texto; además, las asociaciones estadísticas con país o presupuesto no implican causalidad.
+- **Evaluación final en `test`:** pendiente de cerrar el acuerdo previo en la PR #27 y ejecutar `src/run_final_test_evaluation.py`.
+
+![Comparativa de modelos en validación L1 y L2](results/figures/validation_models_comparison.png)
+![Extensión multimodal en validación](results/figures/extension_modality_comparison_val.png)
+![Mejores y peores clases en validación con DistilBERT](results/figures/finetuning_l2_per_class_val.png)
+
+### Regeneración automática de tablas, figuras y verificación de contexto
+
+```bash
+python -m src.report_artifacts
+python -m src.infer_context_test --partition val
+```
+
+Los cuadernos integrados del proyecto son `notebooks/01_datos.ipynb`, `notebooks/02_representaciones_modelos.ipynb`, `notebooks/03_finetuning.ipynb` y `notebooks/04_evaluacion_extension.ipynb`.

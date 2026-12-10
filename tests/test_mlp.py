@@ -125,13 +125,13 @@ def test_train_mlp_with_weights_label_smoothing_and_cosine_scheduler():
 
 def test_evaluate_mlp_weighted_loss_invariant_to_batch_size():
     X_tr, y_tr, X_va, y_va = _synthetic_dataset(
-        n_samples=200, n_features=32, n_classes=6, sparse=False
+        n_samples=200, n_features=48, n_classes=6, sparse=False
     )
     y_tr[:60] = 0
     cls_weights = compute_smoothed_class_weights(y_tr, num_classes=6, power=0.5)
     criterion = nn.CrossEntropyLoss(weight=cls_weights, label_smoothing=0.05)
 
-    model = TabularMLP(input_dim=32, num_classes=6, hidden_dims=(32,), dropout=0.0)
+    model = TabularMLP(input_dim=48, num_classes=6, hidden_dims=(32,), dropout=0.0)
     res_bs7 = evaluate_mlp(model, X_va, y_va, criterion, batch_size=7, device="cpu")
     res_bs64 = evaluate_mlp(model, X_va, y_va, criterion, batch_size=64, device="cpu")
     res_full = evaluate_mlp(model, X_va, y_va, criterion, batch_size=len(y_va), device="cpu")

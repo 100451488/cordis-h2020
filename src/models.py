@@ -210,6 +210,10 @@ def train_mlp(
     history: list[dict[str, float | int]] = []
 
     n_train = X_train.shape[0]
+    if n_train < 2:
+        raise ValueError("Se necesitan al menos dos proyectos de entrenamiento.")
+    if batch_size < 2:
+        raise ValueError("batch_size debe ser al menos 2 para BatchNorm.")
 
     for epoch in range(1, epochs + 1):
         net.train()
@@ -217,10 +221,10 @@ def train_mlp(
         running_weighted_loss = 0.0
         running_weight_denom = 0.0
 
-        for start in range(0, n_train, batch_size):
-            idx = perm[start : start + batch_size]
-            if len(idx) < 2:
-                continue
+        # Mantener lotes de al menos dos y próximos a batch_size.
+        requested_batches = (n_train + batch_size - 1) // batch_size
+        n_batches = min(requested_batches, n_train // 2)
+        for idx in np.array_split(perm, n_batches):
 
             xb = _extract_batch(X_train, idx, dev)
             yb = torch.as_tensor(y_train_arr[idx], dtype=torch.long, device=dev)

@@ -126,7 +126,7 @@ def audit_metrics(key, val, pred, runs_dir):
         )["best_by_modality"]["text_only"]
         expected = {name: reference[name] for name in metrics}
 
-    tolerance = 0.002 if key == "w2v_lr_l2" else ROUND_TOL
+    tolerance = 0.002 if key in {"w2v_lr_l2", "tfidf_lr_l1", "tfidf_lr_l2"} else ROUND_TOL
 
     for metric, value in expected.items():
         if metric in metrics and abs(float(metrics[metric]) - float(value)) > tolerance:

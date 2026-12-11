@@ -1,0 +1,44 @@
+﻿{
+  "task": "Fase 5 (T09b-200d) - TabularMLP sobre Word2Vec oficial de 200d (summary + spaCy)",
+  "selection": "max macro-F1 en validación",
+  "test_used": false,
+  "seed": 42,
+  "gpu": "Tesla T4",
+  "n_train": 22388,
+  "n_val": 4799,
+  "representation": {
+    "source_module": "src.word2vec_lr",
+    "embedding_dim": 200,
+    "pooling": "mean",
+    "normalization": "raw"
+  },
+  "architecture": "TabularMLP (Linear + BatchNorm1d + ReLU + Dropout)",
+  "loss": "CrossEntropyLoss(weight=smoothed_inv_freq, label_smoothing=0.05)",
+  "optimizer": "AdamW + CosineAnnealingLR",
+  "best_config": {
+    "features": "w2v_200d_raw",
+    "hidden_dims": "(256, 128)",
+    "dropout": 0.35,
+    "weight_power": 0.5,
+    "weight_decay": 0.001,
+    "lr": 0.001,
+    "batch_size": 128,
+    "epochs": 40,
+    "best_epoch": 40,
+    "val_macro_f1": 0.365688,
+    "val_accuracy": 0.474682
+  },
+  "mapping_file": "results/tables/mlp_label_mapping.json",
+  "search_table": "results/tables/mlp_w2v200_validation_search.csv",
+  "historical_300d_manifest": "results/runs/mlp_w2v_run.json",
+  "versions": {
+    "python": "3.13.16",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3",
+    "scipy": "1.16.3",
+    "scikit_learn": "1.6.1",
+    "torch": "2.14.1+cu130",
+    "gensim": "4.3.3",
+    "spacy": "3.8.7"
+  }
+}

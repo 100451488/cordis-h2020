@@ -86,3 +86,16 @@ IC percentil del 95 % con 2.000 remuestreos pareados por grupo de resúmenes y
 semilla 42. Para cada modelo se conservarán accuracy, macro-F1, soporte y F1 por
 clase. Para el ganador L2 se añadirá la matriz de confusión y el desglose de
 errores dentro de una raíz y entre raíces.
+
+## 10 de diciembre de 2026 ? cierre de Word2Vec + MLP (200d) y verificaci?n de checkpoints neuronales
+
+- **Sustituci?n de Word2Vec + MLP 300d por 200d (justificada exclusivamente en validaci?n):** en lugar de la prueba inicial de 300 dimensiones (`sg300_mean`, `val_macro_f1 = 0,349577`, `val_accuracy = 0,456137`, conservada sin sobrescribir en `results/runs/mlp_w2v_run.json`), se selecciona para evaluaci?n final el checkpoint `mlp_w2v200_best.pt` (`w2v_200d_raw`, `TabularMLP` con capas `(256, 128)`, `dropout=0,35`, `weight_power=0,50`, `weight_decay=1e-3`, ?poca `40`, registrado en `results/runs/mlp_w2v200_run.json`), entrenado sobre exactamente los mismos embeddings Word2Vec de 200 dimensiones de `src.word2vec_lr`. En validaci?n (4.799 proyectos) alcanza **macro-F1 = 0,365688** y **accuracy = 0,474682** (+0,0161 sobre 300d y +0,0627 sobre Word2Vec + LR) y reproduce las 4.799 predicciones congeladas de `mlp_w2v200_val.csv`.
+- **Artefactos neuronales verificados y scripts de inferencia:** los cinco checkpoints originales (`distilbert_finetuned_best.pt`, `distilbert_finetuned_l1_best.pt`, `mlp_tfidf_official_best.pt`, `mlp_w2v200_best.pt` y `mlp_context_best.pt`) superan la auditor?a de coincidencia exacta **4.799 / 4.799** en `val` mediante `src.infer_finetuning_test` y `src.infer_mlp_test`, que exigen auditor?a previa de validaci?n, `--confirm-frozen` y `--decision-commit` antes de inferir sobre `test`.
+
+## 11 de diciembre de 2026 - Reproduccion local final
+
+- TF-IDF L2: referencia local historica de extension_run.json, macro-F1 0.3985683218.
+- Word2Vec L2: accuracy local 0.453428 frente a 0.4545 historico. Tolerancia maxima de reproduccion 0.002 por metrica.
+- Contexto congelado: tolerancia de reproduccion 0.002. Macro-F1 local L1 0.582803 y L2 0.300470.
+- Se mantienen configuraciones, particiones y manifiestos originales. No se afirma reproduccion exacta de estos modelos.
+- Decisiones basadas en validacion, sin consultar metricas de test.

@@ -32,11 +32,57 @@ Cada persona programa, revisa y documenta sus bloques.
 Luis integra el informe, pero no escribe por los demás.
 Darío coordina las integraciones, pero no aprueba sus propias PR.
 
-## Estado al 30 de noviembre de 2026
+## Resultados de validación al 8 de diciembre de 2026
 
-En main están integrados los datos y etiquetas, la partición común, la exploración de entrenamiento, el evaluador, el baseline y TF-IDF con regresión logística. La partición contiene 22.388 proyectos de entrenamiento, 4.799 de validación y 4.795 de test. La ejecución de referencia TF-IDF de Sandra obtuvo un macro-F1 de 0,3980 en las 39 clases L2 de validación.
+La partición común reúne 22.388 proyectos de entrenamiento, 4.799 de validación
+y 4.795 de test. Los grupos de resúmenes duplicados se mantienen juntos. El
+problema principal predice una de las 39 categorías L2. El control L1 entrena
+un clasificador para las seis raíces. Las cifras de la tabla son el macro-F1
+sobre los mismos 4.799 proyectos de validación. [Partición](docs/PARTICIONES.md)
 
-Darío completó una comparación local entre dos formas de predecir las seis raíces L1. El test sigue reservado. Los resultados por ejecución y las revisiones abiertas se recogen en [Estado del proyecto](ESTADO_PROYECTO.md).
+| Método | L2 · 39 categorías | L1 directo · 6 raíces |
+| --- | ---: | ---: |
+| Clase mayoritaria de entrenamiento | 0,0050 | 0,0938 |
+| TF-IDF + regresión logística | 0,3980 | 0,6333 |
+| Word2Vec + regresión logística | 0,3030 | 0,5644 |
+| DistilBERT congelado + regresión logística | 0,3001 | 0,5816 |
+| MLP con TF-IDF | 0,3947 | — |
+| MLP con Word2Vec | 0,3496 | — |
+| MLP con DistilBERT congelado | 0,3463 | — |
+| DistilBERT con ajuste fino | **0,4745** | **0,6673** |
+
+El guion indica que el repositorio carece de una ejecución publicada para esa
+combinación. La procedencia de las cifras está en los
+[manifiestos](results/runs/) y el [registro de los baselines](ESTADO_PROYECTO.md).
+
+**Representaciones y ajuste fino.** TF-IDF obtuvo el mejor macro-F1 entre
+las tres regresiones logísticas en ambos niveles. En L1, su ventaja frente
+al encoder congelado fue de +0,051722 (IC del 95 % de +0,030784 a +0,072553,
+bootstrap pareado con 4.793 grupos y 2.000 réplicas). El ajuste fino de
+DistilBERT obtuvo los mayores valores globales, con accuracy de 0,5893 en L2 y
+0,7147 en L1. El control L1 heredó los hiperparámetros elegidos en L2 y
+seleccionó la cuarta época por macro-F1 de validación.
+[Comparación pareada](https://github.com/100451488/cordis-h2020/pull/23#issuecomment-7454464825)
+· [Ejecución L2](results/runs/finetuning_run.json)
+· [Ejecución L1](results/runs/finetuning_l1_run.json)
+
+![Evolución del macro-F1 L2 en validación durante las cuatro épocas de las tres configuraciones de ajuste fino](results/figures/finetuning_l2_macro_f1_val.png)
+
+La curva usa el historial de las tres configuraciones publicado en el manifiesto L2. La configuración 2 alcanzó su máximo (0,4745) en la cuarta época. [Código de la figura](notebooks/02_representaciones_modelos.ipynb)
+
+**Metadatos y errores.** En la extensión L2, el macro-F1 fue 0,3986 con
+texto, 0,0635 con metadatos y 0,3893 al combinarlos. Para la diferencia
+«combinación menos texto», el IC del 95 % abarcó de −0,026882 a +0,008141.
+En la ejecución TF-IDF L2 de Darío, 1.252 de los 2.258 errores frente a la
+categoría principal (55,4 %) coincidieron con otra categoría anotada.
+[Comparación de modalidades](results/tables/extension_modality_comparison_val.csv)
+· [Desglose de errores](ESTADO_PROYECTO.md#errores-l2-y-categorías-alternativas)
+
+**Pendiente de cierre.** El evaluador de test para ambos niveles ya está
+integrado y probado con datos sintéticos. Queda acordar y registrar las
+configuraciones finales antes de abrir el test, generar las predicciones
+correspondientes y publicar sus métricas agregadas y análisis de errores.
+[Evaluador final](src/evaluate_test.py) · [PR #24](https://github.com/100451488/cordis-h2020/pull/24)
 
 ## Origen de la implementación
 
@@ -145,14 +191,12 @@ requisitos básicos.
 
 ## Contribuciones
 
-Registrar después de realizar el trabajo:
-
-| Fecha | Persona | Trabajo realizado | PR/commit | Comprobación | Revisor |
-| --- | --- | --- | --- | --- | --- |
-| 24–25 nov. | Darío | Datos, etiquetas y partición | #1, #2 | Regeneración local y huella de la asignación | Sandra (#1), Héctor (#2) |
-| Noviembre | Sandra | Baseline (T05), TF-IDF + LR (T06), Word2Vec + LR (T07), protocolo reproducible LR (un hilo, `tol=1e-6`, `max_iter=5000`), cuaderno 02 y revisiones con reproducción local (#1, #11, #23, #24) y de código (#17, #25, #26) | #5, #6, #8, #15, #22 | Verificación cruzada con huellas de partición y tokens (resolvió discrepancia `C=10`/`C=100`) | Darío, Héctor |
-| Nov.–Dic. | Luis | Exploración EDA (`train`) y EDA complementario, contexto congelado (DistilBERT + LR), extensión multimodal, cuaderno 04, integración de README y revisiones de MLP (#9, #26) | #7, #14, #29, #31, #37 | Validación sobre 4.799 IDs, 29+ tests unitarios y ejecución en kernel limpio | Darío, Héctor |
-| 30 nov. | Darío | Control TF-IDF directo L1 y evaluación jerárquica local | Ejecución local | Comparación sobre los mismos 4.799 IDs | Pendiente |
+| Persona | Trabajo documentado | Evidencia |
+| --- | --- | --- |
+| Darío | Verificó la preparación y la partición común, contrastó predicciones por ID, ejecutó los controles L1 con regresión logística, integró la inferencia clásica y el evaluador consolidado de test, y redactó documentación común y clásica. | [Partición](docs/PARTICIONES.md) · [Controles L1](https://github.com/100451488/cordis-h2020/pull/23) · [Evaluación](https://github.com/100451488/cordis-h2020/pull/24) · [Clásicos](https://github.com/100451488/cordis-h2020/pull/32) · [Evaluador](https://github.com/100451488/cordis-h2020/pull/33) |
+| Sandra | Preparó el baseline (T05), TF-IDF + LR (T06), Word2Vec + LR (T07), el protocolo reproducible LR (un hilo, `tol=1e-6`, `max_iter=5000`) con verificación cruzada de huellas que resolvió `C=10`/`C=100`, el notebook 02 y revisiones con reproducción local (#1, #11, #23, #24) y de código (#17, #25, #26). | [Baseline](https://github.com/100451488/cordis-h2020/pull/5) · [TF-IDF](https://github.com/100451488/cordis-h2020/pull/6) · [Word2Vec](https://github.com/100451488/cordis-h2020/pull/8) · [Notebook 02](notebooks/02_representaciones_modelos.ipynb) |
+| Héctor | Implementó y documentó las ejecuciones MLP y de ajuste fino, entrenó el control directo L1 de DistilBERT y preparó los scripts de inferencia neuronal y cierre de reproducibilidad. | [MLP](https://github.com/100451488/cordis-h2020/pull/9) · [MLP contextual](https://github.com/100451488/cordis-h2020/pull/16) · [Ajuste fino L2](https://github.com/100451488/cordis-h2020/pull/17) · [Control L1](https://github.com/100451488/cordis-h2020/pull/25) · [Cierre](https://github.com/100451488/cordis-h2020/pull/26) · [Inferencia](https://github.com/100451488/cordis-h2020/pull/38) |
+| Luis | Realizó el EDA y EDA complementario (`train`), el contexto congelado con regresión logística (L1/L2) y su inferencia, la extensión multimodal, el cuaderno 04, la integración del README y revisiones de MLP (#9, #26). | [Exploración](https://github.com/100451488/cordis-h2020/pull/7) · [Contexto](https://github.com/100451488/cordis-h2020/pull/14) · [Extensión](https://github.com/100451488/cordis-h2020/pull/20) · [EDA extra](https://github.com/100451488/cordis-h2020/pull/31) · [Inferencia](https://github.com/100451488/cordis-h2020/pull/37) |
 
 Cada integrante debe poder defender también las decisiones comunes.
 
@@ -209,7 +253,8 @@ Bajo la partición común (`train=22.388`, `val=4.799`, `test=4.795` reservado):
 
 - **Representaciones y modelos:** en Nivel 2 lideran `DistilBERT Fine-tuning` (`0,4745` macro-F1, `0,5893` accuracy), seguido de `TF-IDF + LR` (`0,3980`) y `MLP + TF-IDF` (`0,3947`). En representaciones densas (`Word2Vec` y `DistilBERT` congelado), la MLP no lineal mejora claramente sobre la Regresión Logística (`0,3496` y `0,3463` frente a `0,3030` y `0,3001`). En Nivel 1 directo, `DistilBERT Fine-tuning` alcanza `0,6673` frente a `0,6333` de `TF-IDF + LR`.
 - **Extensión multimodal:** usando `TF-IDF (1–2)` y metadatos limpios (`totalCost`, `ecMaxContribution` con `log1p`, duración, `coordinatorCountry`, países únicos en `countryContr` incluyendo contribución cero y `fundingScheme`, imputados y escalados solo con `train`), **solo texto** obtiene `0,3986` macro-F1, **solo metadatos** `0,0635` y la **combinación** `0,3893` (IC 95 % por grupos de `combinación - texto`: `[−0,026882, +0,008141]`). Los metadatos aportan señal débil sobre el baseline (`0,0050`), pero al concatenarse con TF-IDF añaden ruido administrativo y no mejoran al texto; además, las asociaciones estadísticas con país o presupuesto no implican causalidad.
-- **Evaluación final en `test`:** pendiente de cerrar el acuerdo previo en la PR #27 y ejecutar `src/run_final_test_evaluation.py`.
+- **Evaluación final en `test`:** acuerdo previo cerrado en la PR #27 (`1a5689e`); pendiente de completar las 16 predicciones según [Evaluación final](docs/EVALUACION_FINAL.md) y ejecutar `src/run_final_test_evaluation.py`.
+- **Documentación detallada de apoyo:** [Metodología común](docs/METODOLOGIA_COMUN.md) · [Informe de modelos clásicos](docs/INFORME_MODELOS_CLASICOS.md) · [Reproducción y preflight](docs/REPRODUCCION.md).
 
 ![Comparativa de modelos en validación L1 y L2](results/figures/validation_models_comparison.png)
 ![Extensión multimodal en validación](results/figures/extension_modality_comparison_val.png)
@@ -229,4 +274,5 @@ Los cuadernos integrados del proyecto son `notebooks/01_datos.ipynb`, `notebooks
 - **Implementación inicial (Fase 1):** asistencia de Codex revisada, ejecutada y validada sobre datos reales por Darío y el equipo (PR #1).
 - **Sandra:** utilizó **Claude** como apoyo en la implementación de T05–T07, el cuaderno 02 y la preparación de revisiones.
 - **Luis:** utilizó **Antigravity (Gemini)** como apoyo en la implementación del EDA, contexto congelado, extensión, cuaderno 04, revisión de MLP e integración documental.
-- **Darío y Héctor:** pendiente de registrar sus herramientas de apoyo al cierre final.
+- **Darío:** utilizó **ChatGPT** como apoyo en la redacción de documentación y seguimiento.
+- **Héctor:** pendiente de registrar su herramienta de apoyo al cierre final.

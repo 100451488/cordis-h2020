@@ -1,0 +1,40 @@
+label_code_l2,label_name_l2,precision,recall,f1,support
+33,health sciences,0.0,0.0,0.0,93
+35,basic medicine,0.0,0.0,0.0,287
+37,medical biotechnology,0.0,0.0,0.0,106
+39,clinical medicine,0.0,0.0,0.0,283
+41,other medical sciences,0.0,0.0,0.0,1
+43,physical sciences,0.0,0.0,0.0,391
+45,earth and related environmental sciences,0.0,0.0,0.0,153
+47,computer and information sciences,0.0,0.0,0.0,436
+49,biological sciences,0.10844629822732013,1.0,0.19567262464722485,520
+51,mathematics,0.0,0.0,0.0,139
+53,chemical sciences,0.0,0.0,0.0,238
+57,medical engineering,0.0,0.0,0.0,19
+59,other engineering and technologies,0.0,0.0,0.0,33
+61,industrial biotechnology,0.0,0.0,0.0,14
+63,materials engineering,0.0,0.0,0.0,145
+65,chemical engineering,0.0,0.0,0.0,19
+67,environmental engineering,0.0,0.0,0.0,304
+69,nanotechnology,0.0,0.0,0.0,37
+71,environmental biotechnology,0.0,0.0,0.0,4
+73,"electrical engineering, electronic engineering, information engineering",0.0,0.0,0.0,287
+75,mechanical engineering,0.0,0.0,0.0,85
+77,civil engineering,0.0,0.0,0.0,48
+79,agricultural biotechnology,0.0,0.0,0.0,5
+81,"agriculture, forestry, and fisheries",0.0,0.0,0.0,69
+83,animal and dairy science,0.0,0.0,0.0,20
+87,veterinary sciences,0.0,0.0,0.0,3
+89,law,0.0,0.0,0.0,22
+91,economics and business,0.0,0.0,0.0,284
+93,psychology,0.0,0.0,0.0,43
+97,political sciences,0.0,0.0,0.0,127
+99,social geography,0.0,0.0,0.0,172
+101,sociology,0.0,0.0,0.0,211
+103,media and communications,0.0,0.0,0.0,6
+105,educational sciences,0.0,0.0,0.0,20
+107,languages and literature,0.0,0.0,0.0,46
+109,arts,0.0,0.0,0.0,29
+111,"philosophy, ethics and religion",0.0,0.0,0.0,35
+113,history and archaeology,0.0,0.0,0.0,52
+115,other humanities,0.0,0.0,0.0,9

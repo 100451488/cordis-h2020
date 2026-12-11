@@ -253,12 +253,54 @@ Bajo la partición común (`train=22.388`, `val=4.799`, `test=4.795` reservado):
 
 - **Representaciones y modelos:** en Nivel 2 lideran `DistilBERT Fine-tuning` (`0,4745` macro-F1, `0,5893` accuracy), seguido de `TF-IDF + LR` (`0,3980`) y `MLP + TF-IDF` (`0,3947`). En representaciones densas (`Word2Vec` y `DistilBERT` congelado), la MLP no lineal mejora claramente sobre la Regresión Logística (`0,3657` con Word2Vec 200d — `0,3496` con 300d — y `0,3463` frente a `0,3030` y `0,3001`). En Nivel 1 directo, `DistilBERT Fine-tuning` alcanza `0,6673` frente a `0,6333` de `TF-IDF + LR`.
 - **Extensión multimodal:** usando `TF-IDF (1–2)` y metadatos limpios (`totalCost`, `ecMaxContribution` con `log1p`, duración, `coordinatorCountry`, países únicos en `countryContr` incluyendo contribución cero y `fundingScheme`, imputados y escalados solo con `train`), **solo texto** obtiene `0,3986` macro-F1, **solo metadatos** `0,0635` y la **combinación** `0,3893` (IC 95 % por grupos de `combinación - texto`: `[−0,026882, +0,008141]`). Los metadatos aportan señal débil sobre el baseline (`0,0050`), pero al concatenarse con TF-IDF añaden ruido administrativo y no mejoran al texto; además, las asociaciones estadísticas con país o presupuesto no implican causalidad.
-- **Evaluación final en `test`:** acuerdo previo cerrado en la PR #27 (`1a5689e`); pendiente de completar las 16 predicciones según [Evaluación final](docs/EVALUACION_FINAL.md) y ejecutar `src/run_final_test_evaluation.py`.
-- **Documentación detallada de apoyo:** [Metodología común](docs/METODOLOGIA_COMUN.md) · [Informe de modelos clásicos](docs/INFORME_MODELOS_CLASICOS.md) · [Reproducción y preflight](docs/REPRODUCCION.md).
+- **Evaluación final en `test`:** ejecutada tras cerrar el acuerdo #27 (`1a5689e`) sobre los `4.795` proyectos de `test` con `src/run_final_test_evaluation.py` ([manifiesto final](results/runs/test_evaluation_run.json)).
+- **Documentación detallada de apoyo:** [Metodología común](docs/METODOLOGIA_COMUN.md) · [Informe de modelos clásicos](docs/INFORME_MODELOS_CLASICOS.md) · [Evaluación final](docs/EVALUACION_FINAL.md) · [Reproducción y preflight](docs/REPRODUCCION.md).
 
 ![Comparativa de modelos en validación L1 y L2](results/figures/validation_models_comparison.png)
 ![Extensión multimodal en validación](results/figures/extension_modality_comparison_val.png)
 ![Mejores y peores clases en validación con DistilBERT](results/figures/finetuning_l2_per_class_val.png)
+
+## Evaluación final en `test` (`4.795` proyectos)
+
+### Resultados en Nivel 2 (39 categorías) y Nivel 1 directo (6 raíces)
+
+| Modelo L2 (`39` clases) | Macro-F1 | Accuracy |
+| --- | ---: | ---: |
+| **DistilBERT fine-tuning** (`finetuning_l2`) | **0,4589** | **0,5796** |
+| **TF-IDF + LR** (`tfidf_lr_l2` / `extension_text_l2`) | **0,4148** | **0,5320** |
+| **Extensión: Texto + metadatos** (`extension_combined_l2`) | **0,4098** | **0,5285** |
+| **TF-IDF + MLP** (`mlp_tfidf_l2`) | **0,3897** | **0,4953** |
+| **Word2Vec + MLP** (`mlp_w2v_l2`, 200d) | **0,3490** | **0,4655** |
+| **DistilBERT congelado + MLP** (`mlp_context_l2`) | **0,3286** | **0,4453** |
+| **Word2Vec + LR** (`w2v_lr_l2`) | **0,3052** | **0,4503** |
+| **DistilBERT congelado + LR** (`context_lr_l2`) | **0,3037** | **0,4548** |
+| **Extensión: Solo metadatos** (`extension_metadata_l2`) | **0,0536** | **0,1798** |
+| **Baseline mayoritario** (`baseline_l2`) | **0,0050** | **0,1084** |
+
+| Modelo L1 directo (`6` raíces) | Macro-F1 | Accuracy |
+| --- | ---: | ---: |
+| **DistilBERT fine-tuning** (`finetuning_l1`) | **0,6775** | **0,7176** |
+| **TF-IDF + LR** (`tfidf_lr_l1`) | **0,6380** | **0,6809** |
+| **Word2Vec + LR** (`w2v_lr_l1`) | **0,5711** | **0,6425** |
+| **DistilBERT congelado + LR** (`context_lr_l1`) | **0,5544** | **0,6279** |
+| **Baseline mayoritario** (`baseline_l1`) | **0,0938** | **0,3914** |
+
+### Comparaciones pareadas (bootstrap por grupos, `4.793` grupos, `2.000` réplicas, `seed=42`)
+
+| Comparación | $\Delta$ Macro-F1 | IC 95 % | Conclusión |
+| --- | ---: | --- | --- |
+| `finetuning_l2` − `extension_text_l2` (TF-IDF + LR) | `+0,0442` | `[+0,0170, +0,0675]` | Mejora estadísticamente significativa |
+| `finetuning_l1` − `tfidf_lr_l1` | `+0,0396` | `[+0,0204, +0,0585]` | Mejora estadísticamente significativa |
+| `extension_combined_l2` − `extension_text_l2` | `−0,0049` | `[−0,0265, +0,0164]` | Incluye cero; sin evidencia de mejora |
+
+### Análisis de errores e incertidumbre en `test`
+
+- **Etiquetas alternativas:** de los `4.795` proyectos de `test`, `3.259` tienen múltiples categorías EuroSciVoc L2 anotadas. En `finetuning_l2` (`2.779` aciertos oficiales, `2.016` errores), **`1.089` errores (`54,02 %`) predicen otra categoría L2 válida anotada en ese mismo proyecto**; contando cualquier etiqueta anotada del proyecto, la coincidencia alcanza el **`80,67 %`** (`results/tables/finetuning_l2_test_alternative_labels.csv`).
+- **Confusiones principales:** se concentran entre áreas fronterizas o interdisciplinares (`biological sciences` → `basic medicine` con `39` errores; `computer and information sciences` → `electrical/electronic/information engineering` con `37`; `basic medicine` → `clinical medicine` con `26`; `environmental engineering` → `chemical sciences` con `23`).
+- **Clases minoritarias:** en `test`, las clases `41` (`other medical sciences`, soporte `1`), `71` (`environmental biotechnology`, soporte `4`) y `79` (`agricultural biotechnology`, soporte `5`) obtienen F1 `0,0000`, reflejando alta incertidumbre por soporte mínimo; en contraste, `medical biotechnology` (`0,7273`), `clinical medicine` (`0,6756`), `mathematics` (`0,6618`) y `social geography` (`0,6613`) superan `0,66` F1.
+
+![Evaluación final en test L1 y L2](results/figures/test_models_comparison.png)
+![Extensión multimodal en test](results/figures/test_extension_comparison.png)
 
 ### Regeneración automática de tablas, figuras y verificación de contexto
 

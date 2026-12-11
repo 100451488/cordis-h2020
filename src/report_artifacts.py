@@ -132,6 +132,53 @@ def generate_validation_figures(
     return generated
 
 
+def generate_test_figures(tables_dir: Path, figures_dir: Path) -> list[Path]:
+    """Genera gráficas agregadas de evaluación final en test (L1, L2 y extensión)."""
+    figures_dir.mkdir(parents=True, exist_ok=True)
+    generated: list[Path] = []
+
+    l2_path = tables_dir / "test_summary_l2.csv"
+    l1_path = tables_dir / "test_summary_l1.csv"
+    if l2_path.is_file() and l1_path.is_file():
+        l2_df = pd.read_csv(l2_path).sort_values("macro_f1", ascending=True)
+        l1_df = pd.read_csv(l1_path).sort_values("macro_f1", ascending=True)
+        fig, axes = plt.subplots(1, 2, figsize=(13.5, 5.2))
+        for ax, df, title, color in [
+            (axes[0], l2_df, "Nivel 2 (39 clases · test)", "#2b5c8f"),
+            (axes[1], l1_df, "Nivel 1 directo (6 raíces · test)", "#3b7a57"),
+        ]:
+            ax.barh(df["model_key"], df["macro_f1"], color=color)
+            ax.set_xlabel("Macro-F1 en test")
+            ax.set_title(title)
+            ax.set_xlim(0, max(0.75, float(df["macro_f1"].max()) * 1.14))
+            for idx, val in enumerate(df["macro_f1"]):
+                ax.text(val + 0.008, idx, f"{val:.4f}", va="center", fontsize=8)
+        fig.suptitle("Evaluación final en test (4.795 proyectos)", fontsize=12)
+        fig.tight_layout()
+        p1 = figures_dir / "test_models_comparison.png"
+        fig.savefig(p1, dpi=150)
+        plt.close(fig)
+        generated.append(p1)
+
+    ext_path = tables_dir / "test_extension_comparison.csv"
+    if ext_path.is_file():
+        ext_df = pd.read_csv(ext_path).sort_values("macro_f1", ascending=True)
+        fig, ax = plt.subplots(figsize=(7.5, 3.8))
+        ax.barh(ext_df["model_key"], ext_df["macro_f1"], color=["#c44e52", "#dd8452", "#4c72b0"])
+        ax.set_xlabel("Macro-F1 en test")
+        ax.set_title("Extensión multimodal en test (4.795 proyectos)")
+        ax.set_xlim(0, max(0.48, float(ext_df["macro_f1"].max()) * 1.15))
+        for idx, val in enumerate(ext_df["macro_f1"]):
+            ax.text(val + 0.006, idx, f"{val:.4f}", va="center", fontsize=9)
+        fig.tight_layout()
+        p2 = figures_dir / "test_extension_comparison.png"
+        fig.savefig(p2, dpi=150)
+        plt.close(fig)
+        generated.append(p2)
+
+    return generated
+
+
 def main():
     runs_dir = Path("results/runs")
     tables_dir = Path("results/tables")
@@ -144,11 +191,12 @@ def main():
 
     figs = generate_validation_figures(val_summary, tables_dir, figures_dir)
     print("Tabla generada:", summary_path)
-    print("Figuras generadas:", ", ".join(str(p) for p in figs))
+    print("Figuras de validación generadas:", ", ".join(str(p) for p in figs))
 
     test_manifest = runs_dir / "test_evaluation_run.json"
     if test_manifest.is_file():
-        print("Detectado manifiesto de test:", test_manifest)
+        test_figs = generate_test_figures(tables_dir, figures_dir)
+        print("Figuras de test generadas:", ", ".join(str(p) for p in test_figs))
     else:
         print("Manifiesto de test aún no presente (pendiente de cierre de PR #27).")
 

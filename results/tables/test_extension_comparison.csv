@@ -1,0 +1,4 @@
+model_key,task,level,n_test,accuracy,macro_f1,weighted_f1,balanced_accuracy
+extension_text_l2,Extensión L2 — Solo texto (TF-IDF + LR),2,4795,0.5320125130344109,0.4147661077201289,0.5288125939045276,0.4108009721793876
+extension_combined_l2,Extensión L2 — Texto + metadatos (LR),2,4795,0.5284671532846715,0.40983632388763985,0.5259775703540298,0.4097743969130812
+extension_metadata_l2,Extensión L2 — Solo metadatos (LR),2,4795,0.1797705943691345,0.053619480625533185,0.131266112863499,0.06199335214128038

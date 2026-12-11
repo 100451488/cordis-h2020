@@ -1,0 +1,4 @@
+comparison,description,level,model_a,model_b,n_groups,repetitions,seed,observed_delta_macro_f1,ci95_low,ci95_high
+finetuning_l2_minus_tfidf_l2,DistilBERT fine-tuning L2 menos TF-IDF + LR L2 (referencia extensión),2,finetuning_l2,extension_text_l2,4793,2000,42,0.044170502085227104,0.01695682234059302,0.06746721236659113
+finetuning_l1_minus_tfidf_l1,DistilBERT fine-tuning L1 menos TF-IDF + LR L1 directo,1,finetuning_l1,tfidf_lr_l1,4793,2000,42,0.039566418678057325,0.02040594845140974,0.05845673431581057
+combined_l2_minus_text_l2,Texto + metadatos L2 menos solo texto L2,2,extension_combined_l2,extension_text_l2,4793,2000,42,-0.004929783832489043,-0.02654730005990335,0.01635079821415841

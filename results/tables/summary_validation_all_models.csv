@@ -7,7 +7,8 @@ L1,Baseline mayoritario (L1),0.093755,0.391332,baseline_l1_val
 L2,DistilBERT Fine-tuning,0.4745,0.5893,results/runs/finetuning_run.json
 L2,TF-IDF + LR,0.398,0.5295,results/runs/tfidf_lr_run.json
 L2,MLP + TF-IDF,0.39472256924416654,0.491769118566368,results/runs/mlp_tfidf_run.json
-L2,MLP + Word2Vec,0.3495769709591149,0.45613669514482186,results/runs/mlp_w2v_run.json
+L2,MLP + Word2Vec (200d),0.365688,0.474682,results/runs/mlp_w2v200_run.json
+L2,MLP + Word2Vec (300d),0.3495769709591149,0.45613669514482186,results/runs/mlp_w2v_run.json
 L2,MLP + Contexto congelado,0.3463,0.4436,results/runs/mlp_context_run.json
 L2,Word2Vec + LR,0.303,0.4545,results/runs/w2v_lr_run.json
 L2,Contexto congelado + LR,0.3001056133030608,0.44759324859345695,results/runs/context_lr_run.json

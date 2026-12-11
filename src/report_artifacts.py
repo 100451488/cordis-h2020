@@ -17,7 +17,8 @@ VAL_RUN_SPECS = [
     ("L2", "Word2Vec + LR", "w2v_lr_run.json", None, None, None),
     ("L2", "Contexto congelado + LR", "context_lr_run.json", None, None, None),
     ("L2", "MLP + TF-IDF", "mlp_tfidf_run.json", None, None, None),
-    ("L2", "MLP + Word2Vec", "mlp_w2v_run.json", None, None, None),
+    ("L2", "MLP + Word2Vec (300d)", "mlp_w2v_run.json", None, None, None),
+    ("L2", "MLP + Word2Vec (200d)", "mlp_w2v200_run.json", None, None, None),
     ("L2", "MLP + Contexto congelado", "mlp_context_run.json", None, None, None),
     ("L2", "DistilBERT Fine-tuning", "finetuning_run.json", None, None, None),
     ("L1", "Baseline mayoritario (L1)", "baseline_l1_val", None, 0.093755, 0.391332),
@@ -36,7 +37,7 @@ def collect_validation_summary(runs_dir: Path) -> pd.DataFrame:
             path = runs_dir / source
             if not path.is_file():
                 continue
-            data = json.loads(path.read_text(encoding="utf-8"))
+            data = json.loads(path.read_text(encoding="utf-8-sig"))
             best = data.get("best") or data.get("best_config") or {}
             macro_f1 = best.get("macro_f1", best.get("val_macro_f1"))
             accuracy = best.get("accuracy", best.get("val_accuracy"))

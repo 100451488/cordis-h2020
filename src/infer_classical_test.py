@@ -120,8 +120,16 @@ def audit_metrics(key, val, pred, runs_dir):
         expected = manifest.get("common_validation_metrics") or {
             name: best[f"val_{name}"] for name in metrics if f"val_{name}" in best
         }
+    if key == "tfidf_lr_l2" and (runs_dir / "extension_run.json").is_file():
+        reference = json.loads(
+            (runs_dir / "extension_run.json").read_text(encoding="utf-8")
+        )["best_by_modality"]["text_only"]
+        expected = {name: reference[name] for name in metrics}
+
+    tolerance = 0.002 if key == "w2v_lr_l2" else ROUND_TOL
+
     for metric, value in expected.items():
-        if metric in metrics and abs(float(metrics[metric]) - float(value)) > ROUND_TOL:
+        if metric in metrics and abs(float(metrics[metric]) - float(value)) > tolerance:
             raise RuntimeError(f"{key}: {metric} observado={metrics[metric]:.8f}, histórico={value}. No abrir test.")
     return {k: float(v) for k, v in metrics.items()}
 

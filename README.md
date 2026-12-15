@@ -1,20 +1,373 @@
 # CORDIS — clasificación temática de proyectos H2020
 
-Proyecto final de Tratamiento de Datos.
+Proyecto final de Procesamiento de Datos · Darío, Sandra, Luis y Héctor
 
 ## Objetivo
 
-Clasificar proyectos de investigación a partir de su resumen `summary`,
-asignando una categoría principal de segundo nivel de EuroSciVoc.
+¿Podemos identificar el área científica de un proyecto de Horizonte 2020 leyendo solo su resumen?
+En la prueba de 39 categorías, **DistilBERT con ajuste fino obtuvo un macro-F1 de 0,4589**.
+La mejor alternativa clásica, TF-IDF con regresión logística, alcanzó 0,4148.
+Añadir datos administrativos al texto no produjo una mejora concluyente.
 
-Compararemos:
-- TF-IDF, Word2Vec y embeddings contextuales congelados.
-- Regresión logística y una red propia en PyTorch.
-- Un Transformer adaptado mediante fine-tuning.
+[Datos y etiquetas](#datos-y-etiquetas) · [Método](#método) · [Validación](#validación) · [Prueba final](#prueba-final) · [Errores](#análisis-de-errores) · [Reproducción](#reproducción) · [Contribuciones](#contribuciones)
 
-Incluiremos evaluación de nivel 1, macro-F1, métricas por clase,
-incertidumbre y análisis de errores. La extensión prevista compara
-texto, metadatos y su combinación.
+## Datos y etiquetas
+
+El conjunto CORDIS facilitado en la asignatura contiene 35.378 proyectos. Para cada uno
+recorrimos los códigos EuroSciVoc en su orden original y elegimos el primero cuya ruta
+alcanzaba el segundo nivel (L2). Su raíz determina la etiqueta del primer nivel (L1).
+Guardamos las categorías adicionales para interpretar errores. En el problema básico el
+modelo recibe solo el resumen en inglés (`summary`).
+
+| [Auditoría de las etiquetas](results/tables/data_audit.csv) | Proyectos |
+| --- | ---: |
+| Con categoría L2 válida en la primera posición | 31.951 |
+| Recuperados al seguir leyendo los códigos | 31 |
+| Sin categoría L2 válida, excluidos | 3.396 |
+| **Total incluido en el estudio** | **31.982** |
+
+Usamos una partición común estratificada por L2 con semilla 42. Al detectar resúmenes
+idénticos tras normalizar los espacios, mantuvimos cada grupo completo en una sola
+partición. Las 39 categorías aparecen en las tres. [Regla de etiquetado](docs/DISCREPANCIA_ETIQUETAS.md) · [Partición](docs/PARTICIONES.md) · [Soporte por grupos](results/tables/group_support_by_split.csv)
+
+| Partición | Proyectos | Uso |
+| --- | ---: | --- |
+| Entrenamiento | 22.388 | Aprender el vocabulario, los pesos IDF, los vectores Word2Vec y los parámetros de las transformaciones y los modelos |
+| Validación | 4.799 | Elegir hiperparámetros y época por macro-F1 |
+| Prueba | 4.795 | Evaluar las configuraciones fijadas en el [acuerdo previo](https://github.com/100451488/cordis-h2020/pull/27) |
+
+## Análisis exploratorio
+
+Analizamos el vocabulario, los países y las frecuencias de las clases en
+entrenamiento. La mediana fue de [276 palabras por resumen](results/tables/train_summary_length_stats.csv)
+y de [366 tokens de DistilBERT](results/tables/context_token_stats.csv).
+
+En entrenamiento, ciencias biológicas tiene 2.425 proyectos y otras ciencias médicas solo 6.
+Por eso usamos **macro-F1**, la media del F1 de las clases, que da el mismo peso a cada categoría.
+En prueba L2, predecir siempre la categoría más frecuente da un 10,84 % de aciertos,
+pero solo 0,0050 de macro-F1. Las otras 38 categorías tienen F1 cero. [Resultados por categoría](results/tables/baseline_l2_test_per_class.csv)
+
+![Distribución de las 39 categorías en entrenamiento](results/figures/train_class_distribution_l2.png)
+
+<details>
+<summary>Distribución por área, año, país y vocabulario de entrenamiento</summary>
+
+Ciencias naturales reúne 8.768 proyectos (39,16 %) y ciencias agrícolas 453 (2,02 %).
+El año de inicio más frecuente fue 2019, con 3.388 proyectos. Los países coordinadores
+más frecuentes fueron Reino Unido, España, Alemania, Francia e Italia. Los términos
+`project` y `new` aparecen en más de la mitad de los documentos en el
+[recuento exploratorio](results/tables/train_top_terms.csv).
+
+![Distribución de las seis áreas de entrenamiento](results/figures/train_class_distribution_l1.png)
+![Distribución temporal de proyectos en entrenamiento](results/figures/train_projects_by_year.png)
+![Quince países coordinadores más frecuentes](results/figures/train_top_countries.png)
+![Términos más frecuentes en entrenamiento](results/figures/train_top_terms.png)
+
+</details>
+
+## Método
+
+Para separar el efecto de la representación del efecto del clasificador comparamos tres
+formas de representar un resumen, primero con regresión logística (LR) y después con
+redes densas en PyTorch (MLP). Además, ajustamos el propio Transformer.
+
+| Representación | Cómo se construyó | Selección con LR en L2 |
+| --- | --- | --- |
+| [TF-IDF](results/tables/tfidf_lr_validation_search.csv) | spaCy lematiza y pasa a minúsculas. Se conservan términos alfabéticos de al menos tres letras, salvo palabras vacías. Frecuencia sublineal, `min_df=5` y `max_df=0.5`. | 12 configuraciones. Ganaron unigramas y bigramas, pesos balanceados y C = 10. |
+| [Word2Vec](results/tables/w2v_lr_validation_search.csv) | Aprendimos vectores de 200 dimensiones con skip-gram solo en el conjunto de entrenamiento. Promediamos las palabras conocidas y estandarizamos los vectores para LR. | 6 configuraciones. Ganó C = 1 sin ponderar las clases. |
+| [DistilBERT congelado](results/tables/context_lr_validation_search.csv) | Texto original, truncado a 512 tokens. Promediamos los vectores de la última capa excluyendo el relleno y los tokens especiales, sin actualizar el modelo. | 16 configuraciones. Ganó la normalización por norma euclídea con C = 100 sin ponderar las clases. |
+
+| Cobertura | Entrenamiento | Validación |
+| --- | ---: | ---: |
+| [Tokens fuera del vocabulario de Word2Vec](results/tables/w2v_oov_by_split.csv) | 2,59 % | 3,55 % |
+| Resúmenes sin palabras conocidas, representados con un vector cero | 1 | 0 |
+| [Resúmenes que superaron los 512 tokens de DistilBERT](results/tables/context_token_stats.csv) | 19 | 6 |
+
+En LR probamos con y sin ponderación de clases. Con TF-IDF combinamos dos rangos
+de n-gramas con C de 1, 10 o 100. Con Word2Vec probamos C de 0,01, 0,1 o 1.
+Con DistilBERT congelado comparamos estandarización y normalización por documento
+con C de 0,1, 1, 10 o 100. En validación y prueba se reutilizaron los parámetros de las transformaciones aprendidos en entrenamiento.
+
+Las [redes densas](src/models.py) combinan capas lineales, normalización por lotes, ReLU y
+*dropout*. Variamos la arquitectura, la regularización y la ponderación de clases.
+Conservamos la época de mayor macro-F1 en validación. En la prueba final usamos el
+Word2Vec de 200 dimensiones. La variante de 300 quedó como experimento de validación.
+[Búsqueda con TF-IDF](results/tables/mlp_tfidf_validation_search.csv) · [Word2Vec](results/tables/mlp_w2v200_validation_search.csv) · [Contexto](results/tables/mlp_context_validation_search.csv)
+
+En el [ajuste fino](results/runs/finetuning_run.json) actualizamos también los pesos de
+[DistilBERT](https://huggingface.co/distilbert/distilbert-base-uncased). Probamos tres
+configuraciones de cuatro épocas con lotes de 16. Para el control L1 entrenamos una
+salida de seis clases con los hiperparámetros seleccionados en L2 y elegimos su época
+en validación. [Control directo L1](results/runs/finetuning_l1_run.json)
+
+## Validación
+
+Al usar TF-IDF con unigramas, bigramas y pesos balanceados, subir C de 10 a
+100 mejoró la exactitud de 0,5295 a 0,5353, pero redujo el macro-F1 de 0,3980 a 0,3930.
+Elegimos C = 10. [Búsqueda completa](results/tables/tfidf_lr_validation_search.csv)
+
+La tabla recoge el [macro-F1 de validación](results/tables/summary_validation_all_models.csv)
+para las 39 categorías y las seis áreas. Una raya indica que no hay un resultado publicado para ese control.
+
+| Método | L2 · 39 categorías | L1 directo · 6 raíces |
+| --- | ---: | ---: |
+| Clase mayoritaria de entrenamiento | 0,0050 | 0,0938 |
+| TF-IDF + regresión logística | 0,3980 | 0,6333 |
+| Word2Vec + regresión logística | 0,3030 | 0,5644 |
+| DistilBERT congelado + regresión logística | 0,3001 | 0,5816 |
+| MLP con TF-IDF | 0,3947 | — |
+| MLP con Word2Vec (300 dimensiones) | 0,3496 | — |
+| MLP con Word2Vec (200 dimensiones) | 0,3657 | — |
+| MLP con DistilBERT congelado | 0,3463 | — |
+| DistilBERT con ajuste fino | **0,4745** | **0,6673** |
+
+En el control L1, TF-IDF superó al contexto congelado con la misma familia de clasificadores.
+La diferencia de macro-F1 en validación fue +0,0517 (IC del 95 % de +0,0308 a +0,0726).
+[Comparación pareada sobre los 4.793 grupos de validación](https://github.com/100451488/cordis-h2020/pull/23#issuecomment-7454464825)
+
+### Ajuste fino de DistilBERT
+
+![Evolución del macro-F1 de validación durante las cuatro épocas de ajuste fino](results/figures/finetuning_l2_macro_f1_val.png)
+
+La [configuración 2](results/tables/finetuning_validation_search.csv) alcanzó su máximo de macro-F1
+(0,4745) en la cuarta época, con tasa de aprendizaje de 0,00003 y exponente 0,5
+para los pesos de clase. El [control L1](results/tables/finetuning_l1_validation_search.csv)
+también seleccionó la cuarta época.
+
+<details>
+<summary>Comparación en validación y resultados por clase</summary>
+
+![Comparativa de modelos en validación L1 y L2](results/figures/validation_models_comparison.png)
+![Clases con mayor y menor F1 en validación con DistilBERT](results/figures/finetuning_l2_per_class_val.png)
+
+</details>
+
+### Extensión con metadatos
+
+Comparamos el texto, la ficha administrativa y su combinación mediante
+[24 configuraciones de regresión logística](results/tables/extension_validation_search.csv).
+A partir de siete campos calculamos el coste y la financiación europea en escala
+logarítmica, la proporción financiada, la duración, el año de inicio, el número de
+países, el país coordinador y el esquema de financiación. Ajustamos la imputación,
+la codificación de categorías y el escalado en entrenamiento. En cada modalidad
+probamos cuatro valores de C (0,1, 1, 10 y 100) con y sin ponderación de clases.
+
+![Macro-F1 por modalidad en validación](results/figures/extension_modality_comparison_val.png)
+
+En [validación](results/tables/extension_modality_comparison_val.csv), la ficha sola
+obtuvo 0,0635, el texto 0,3986 y la combinación 0,3893. La ejecución de texto de la
+extensión y el TF-IDF básico (0,3980) son registros distintos. En prueba, sus archivos
+de predicciones tienen la misma huella SHA-256. Para las comparaciones de L2 usamos
+la referencia de la extensión, según el acuerdo previo.
+
+## Prueba final
+
+Tras cerrar la selección evaluamos **16 ejecuciones sobre los mismos 4.795 proyectos**.
+Alineamos las predicciones por `projectID` y calculamos las métricas por separado para cada
+nivel. [Resultados consolidados](results/tables/test_summary.csv) · [Manifiesto y huellas](results/runs/test_evaluation_run.json) · [Evaluador](src/run_final_test_evaluation.py)
+
+### Resultados por nivel
+
+| Modelo L2 (`39` clases) | Macro-F1 | Accuracy |
+| --- | ---: | ---: |
+| **DistilBERT fine-tuning** (`finetuning_l2`) | **0,4589** | **0,5796** |
+| TF-IDF + LR (`tfidf_lr_l2`) | 0,4148 | 0,5320 |
+| Extensión con solo texto (`extension_text_l2`) | 0,4148 | 0,5320 |
+| Extensión con texto y metadatos (`extension_combined_l2`) | 0,4098 | 0,5285 |
+| TF-IDF + MLP (`mlp_tfidf_l2`) | 0,3897 | 0,4953 |
+| Word2Vec + MLP (`mlp_w2v_l2`, 200d) | 0,3490 | 0,4655 |
+| DistilBERT congelado + MLP (`mlp_context_l2`) | 0,3286 | 0,4453 |
+| Word2Vec + LR (`w2v_lr_l2`) | 0,3052 | 0,4503 |
+| DistilBERT congelado + LR (`context_lr_l2`) | 0,3037 | 0,4548 |
+| Extensión con solo metadatos (`extension_metadata_l2`) | 0,0536 | 0,1798 |
+| Baseline mayoritario (`baseline_l2`) | 0,0050 | 0,1084 |
+
+| Modelo L1 directo (`6` raíces) | Macro-F1 | Accuracy |
+| --- | ---: | ---: |
+| **DistilBERT fine-tuning** (`finetuning_l1`) | **0,6775** | **0,7176** |
+| TF-IDF + LR (`tfidf_lr_l1`) | 0,6380 | 0,6809 |
+| Word2Vec + LR (`w2v_lr_l1`) | 0,5711 | 0,6425 |
+| DistilBERT congelado + LR (`context_lr_l1`) | 0,5544 | 0,6279 |
+| Baseline mayoritario (`baseline_l1`) | 0,0938 | 0,3914 |
+
+![Evaluación final en test L1 y L2](results/figures/test_models_comparison.png)
+![Extensión multimodal en test](results/figures/test_extension_comparison.png)
+
+### Incertidumbre de las diferencias
+
+En cada una de 2.000 réplicas sorteamos con reemplazo 4.793 grupos de resúmenes
+(semilla 42). Ambos modelos reciben la misma muestra. Restamos sus macro-F1
+y tomamos los percentiles 2,5 y 97,5. Consideramos que hay evidencia de una
+diferencia cuando el intervalo excluye el cero. La magnitud necesaria depende
+de la comparación. Los intervalos estiman la incertidumbre de la muestra de
+prueba para modelos ya entrenados. [Comparaciones](results/tables/test_bootstrap_comparisons.csv) · [Código](src/bootstrap.py)
+
+| Comparación | $\Delta$ Macro-F1 | IC 95 % | Conclusión |
+| --- | ---: | --- | --- |
+| `finetuning_l2` − `extension_text_l2` (TF-IDF + LR) | `+0,0442` | `[+0,0170, +0,0675]` | Mejora estadísticamente significativa |
+| `finetuning_l1` − `tfidf_lr_l1` | `+0,0396` | `[+0,0204, +0,0585]` | Mejora estadísticamente significativa |
+| `extension_combined_l2` − `extension_text_l2` | `−0,0049` | `[−0,0265, +0,0164]` | El intervalo incluye cero |
+
+## Análisis de errores
+
+DistilBERT con ajuste fino acertó la categoría principal de **2.779 proyectos de 4.795**
+(57,96 %). Cada fila de la matriz recoge todas las predicciones de una categoría real y suma el 100 %. La diagonal
+muestra qué proporción de esa categoría recupera el modelo. El número entre paréntesis
+indica cuántos proyectos hay en cada fila.
+
+![Matriz de confusión de DistilBERT ajustado en prueba, con 39 categorías L2 y porcentajes por fila](results/figures/finetuning_l2_test_confusion.png)
+
+La celda más oscura fuera de la diagonal corresponde a un único proyecto de otras
+ciencias médicas (41), clasificado como informática (47). En cambio, la confusión
+más frecuente en recuentos afecta a 39 de los 520 proyectos de ciencias biológicas.
+
+| Categoría real | Predicción | Errores | % de la fila | ¿Cambia de área L1? |
+| --- | --- | ---: | ---: | --- |
+| Ciencias biológicas (49) | Medicina básica (35) | 39 | 7,50 % | Sí |
+| Informática (47) | Ingeniería eléctrica, electrónica y de la información (73) | 37 | 8,49 % | Sí |
+| Medicina básica (35) | Medicina clínica (39) | 26 | 9,06 % | No |
+| Ingeniería ambiental (67) | Ciencias químicas (53) | 23 | 7,57 % | Sí |
+
+De los 2.016 errores, **676 mantienen la raíz y 1.340 cambian de área**.
+El F1 fue cero en las clases 41, 71 y 79, con solo 1, 4 y 5 proyectos, respectivamente.
+Una sola predicción puede cambiar mucho el resultado de esas clases. En biotecnología
+médica, con 106 proyectos, el F1 fue 0,7273.
+
+[Matriz de recuentos](results/tables/finetuning_l2_test_confusion.csv) · [Métricas por categoría](results/tables/finetuning_l2_test_per_class.csv) · [Pares de errores](results/tables/finetuning_l2_test_errors.csv)
+
+### ¿Y si el proyecto pertenece a varias categorías?
+
+En prueba, 3.259 proyectos tenían más de una categoría L2 anotada. Examinamos los mismos
+errores desde una segunda perspectiva. Una predicción puede cambiar de área y coincidir
+a la vez con otra etiqueta del proyecto.
+
+| [Coincidencia con las anotaciones](results/tables/finetuning_l2_test_alternative_labels.csv) | Proyectos |
+| --- | ---: |
+| Categoría principal | 2.779 |
+| Otra categoría anotada | 1.089 |
+| Ninguna categoría anotada | 927 |
+
+El **54,02 % de los errores** (1.089 de 2.016) coincide con otra categoría anotada.
+Si aceptáramos cualquier anotación, la coincidencia sería del 80,67 %. Este cálculo
+sirve para entender el efecto de elegir una única etiqueta. La exactitud oficial sigue
+siendo del 57,96 %.
+
+## Conclusiones y límites
+
+- **El ajuste fino consiguió el mayor macro-F1 en los dos niveles.** Frente a TF-IDF ganó 0,0442 en L2 y 0,0396 en L1. Ambos intervalos quedaron por encima de cero.
+- **Con regresión logística, el orden en prueba se mantuvo al pasar de 39 categorías a seis áreas.** TF-IDF quedó primero, seguido de Word2Vec y DistilBERT congelado. En validación L1 las dos representaciones densas habían intercambiado posiciones. La diferencia entre ambas es descriptiva.
+- **La ficha administrativa por sí sola obtuvo un macro-F1 de 0,0536.** Al añadirla al texto, el cambio de macro-F1 fue −0,0049. El intervalo admite tanto una pequeña mejora como un empeoramiento. Los datos no permiten afirmar que añadir la ficha perjudique al modelo.
+- La partición agrupa duplicados tras normalizar espacios, pero pueden quedar paráfrasis. La escasez de ejemplos en algunas clases y la elección de una única etiqueta limitan la interpretación del F1. Sería útil evaluar la clasificación multietiqueta con umbrales elegidos en validación.
+
+## Reproducción
+
+Los agregados de [resultados](results/tables/) y los [registros de ejecución](results/runs/)
+están en el repositorio. Con las dependencias instaladas, `python -m src.report_artifacts`
+regenera las comparativas de validación y prueba a partir de esos archivos.
+
+<details>
+<summary>Regenerar la matriz de confusión desde el CSV agregado</summary>
+
+Ejecutar desde la raíz con pandas y Matplotlib. Este fragmento solo escribe la figura del informe.
+
+```python
+import pandas as pd
+import matplotlib.pyplot as plt
+
+tabla = pd.read_csv("results/tables/finetuning_l2_test_confusion.csv",
+                    dtype={"real": str}, index_col="real")
+assert tabla.shape == (39, 39) and list(tabla.index) == list(tabla.columns)
+n = tabla.sum(axis=1)
+assert n.sum() == 4795 and n.gt(0).all()
+fig, ax = plt.subplots(figsize=(11, 10), layout="constrained")
+mapa = ax.imshow(tabla.div(n, axis=0) * 100, cmap="Blues", vmin=0, vmax=100)
+ax.set_xticks(range(len(n)), tabla.columns, rotation=90)
+ax.set_yticks(range(len(n)), [f"{c}   ({v})" for c, v in n.items()])
+ax.tick_params(labelsize=9, length=0)
+ax.set_xlabel("Categoría predicha · Código EuroSciVoc")
+ax.set_ylabel("Categoría real · Código EuroSciVoc (n.º de proyectos)")
+ax.set_title("DistilBERT con ajuste fino · 39 categorías · 4.795 proyectos de prueba", pad=14)
+fig.colorbar(mapa, ax=ax, shrink=0.82, label="% de la categoría real")
+fig.savefig("results/figures/finetuning_l2_test_confusion.png", dpi=150)
+plt.close(fig)
+```
+
+</details>
+
+Para repetir el procesamiento desde los Excel o verificar las predicciones se necesitan
+los datos locales y, para los modelos neuronales ya entrenados, los pesos correspondientes.
+Los registros documentan variaciones numéricas entre entornos y una tolerancia de 0,002
+en las comprobaciones indicadas en [DECISIONES.md](DECISIONES.md). La revisión exacta del
+modelo base L2 quedó sin identificar en su manifiesto histórico. Estas limitaciones impiden
+garantizar resultados idénticos en todos los entornos.
+
+[Guía de reproducción](docs/REPRODUCCION.md) · [Método común](docs/METODOLOGIA_COMUN.md) · [Modelos clásicos](docs/INFORME_MODELOS_CLASICOS.md) · [Evaluación final](docs/EVALUACION_FINAL.md) · [Cuadernos](notebooks/)
+
+<details>
+<summary>Entorno inicial, preparación de los datos y pruebas</summary>
+
+### Reproducción de la fase 1
+
+La fase 1 se ejecutó con Python 3.12.16 en el entorno Conda `cordis`.
+Las versiones comprobadas de las bibliotecas están en requirements.txt.
+La instalación se ha comprobado en un entorno conda nuevo en Windows. También se ha regenerado y verificado la tabla en una carpeta temporal.
+
+1. Obtener los dos Excel originales de la asignatura, `projects.xlsx` y `SciVocCodes.xlsx`.
+2. Colocarlos en `data/raw/` y mantenerlos fuera de Git.
+3. Ejecutar los siguientes comandos desde la raíz.
+
+```bash
+python -m unittest discover -s tests -v
+python -m src.phase1
+python -m src.load_prepared
+python tests/check_notebook.py
+```
+
+src.phase1 genera los datos preparados y auditorías locales.
+src.load_prepared comprueba el manifiesto antes de cargar la tabla.
+La prueba del notebook lo ejecuta en memoria y no guarda sus salidas.
+
+Los archivos por proyecto se guardan en data/processed/, excluido de Git.
+Las tablas agregadas se guardan en results/tables/.
+
+### Pruebas de la red densa
+
+Para comprobar la red densa de [PyTorch](src/models.py) con las pruebas unitarias, ejecutar lo siguiente desde la raíz.
+
+```bash
+python -m pip install torch pytest
+python -m pytest tests/test_mlp.py tests/test_mlp_review.py -v
+```
+
+La correspondencia entre las salidas `0–38` de la MLP y los códigos EuroSciVoc de nivel 2 se guarda en `results/tables/mlp_label_mapping.json`.
+
+</details>
+
+## Contribuciones
+
+| Persona | Trabajo documentado | Evidencia |
+| --- | --- | --- |
+| Darío | Verificó la preparación y la partición común, contrastó predicciones por ID, ejecutó los controles L1 con regresión logística, integró la inferencia clásica y el evaluador consolidado de test, y redactó documentación común y clásica. | [Partición](docs/PARTICIONES.md) · [Controles L1](https://github.com/100451488/cordis-h2020/pull/23) · [Evaluación](https://github.com/100451488/cordis-h2020/pull/24) · [Clásicos](https://github.com/100451488/cordis-h2020/pull/32) · [Evaluador](https://github.com/100451488/cordis-h2020/pull/33) |
+| Sandra | Preparó el baseline (T05), TF-IDF + LR (T06), Word2Vec + LR (T07), el protocolo reproducible LR (un hilo, `tol=1e-6`, `max_iter=5000`) con verificación cruzada de huellas que resolvió `C=10`/`C=100`, el notebook 02 y revisiones con reproducción local (#1, #11, #23, #24) y de código (#17, #25, #26). | [Baseline](https://github.com/100451488/cordis-h2020/pull/5) · [TF-IDF](https://github.com/100451488/cordis-h2020/pull/6) · [Word2Vec](https://github.com/100451488/cordis-h2020/pull/8) · [Notebook 02](notebooks/02_representaciones_modelos.ipynb) |
+| Héctor | Implementó y documentó las ejecuciones MLP y de ajuste fino, entrenó el control directo L1 de DistilBERT y preparó los scripts de inferencia neuronal y cierre de reproducibilidad. | [MLP](https://github.com/100451488/cordis-h2020/pull/9) · [MLP contextual](https://github.com/100451488/cordis-h2020/pull/16) · [Ajuste fino L2](https://github.com/100451488/cordis-h2020/pull/17) · [Control L1](https://github.com/100451488/cordis-h2020/pull/25) · [Cierre](https://github.com/100451488/cordis-h2020/pull/26) · [Inferencia](https://github.com/100451488/cordis-h2020/pull/38) |
+| Luis | Realizó el EDA y EDA complementario (`train`), el contexto congelado con regresión logística (L1/L2) y su inferencia, la extensión multimodal, el cuaderno 04, la integración del README y revisiones de MLP (#9, #26). | [Exploración](https://github.com/100451488/cordis-h2020/pull/7) · [Contexto](https://github.com/100451488/cordis-h2020/pull/14) · [Extensión](https://github.com/100451488/cordis-h2020/pull/20) · [EDA extra](https://github.com/100451488/cordis-h2020/pull/31) · [Inferencia](https://github.com/100451488/cordis-h2020/pull/37) |
+
+## Reconocimiento de fuentes y asistencia de IA
+
+Los Excel de proyectos CORDIS y de la taxonomía EuroSciVoc proceden del material
+facilitado en la asignatura. Usamos el modelo de inglés [en_core_web_sm](https://spacy.io/models/en#en_core_web_sm)
+de spaCy y el modelo preentrenado [DistilBERT base sin distinción de mayúsculas](https://huggingface.co/distilbert/distilbert-base-uncased).
+El [preprocesamiento](src/preprocessing.py) y las representaciones clásicas siguen las pautas
+del apéndice A del enunciado.
+
+- El equipo revisó el código inicial de **Codex** y Darío lo ejecutó con los datos reales de la fase 1 ([PR #1](https://github.com/100451488/cordis-h2020/pull/1)).
+- **Sandra** utilizó **Claude** como apoyo en la implementación de T05–T07, el cuaderno 02 y la preparación de revisiones.
+- **Luis** utilizó **Antigravity (Gemini)** como apoyo en la implementación del EDA, contexto congelado, extensión, cuaderno 04, revisión de MLP e integración documental.
+- **Darío** utilizó **ChatGPT y Codex** como apoyo en la implementación, la revisión de código, el análisis de errores y la preparación del informe y de la defensa.
+- **Héctor** utilizó **Gemini** como herramienta de apoyo en su parte del proyecto.
+
+<details>
+<summary>Organización inicial y calendario de trabajo del equipo</summary>
 
 ## Equipo
 
@@ -31,58 +384,6 @@ Los otros tres puestos se asignaron aleatoriamente.
 Cada persona programa, revisa y documenta sus bloques.
 Luis integra el informe, pero no escribe por los demás.
 Darío coordina las integraciones, pero no aprueba sus propias PR.
-
-## Resultados de validación al 8 de diciembre de 2026
-
-La partición común reúne 22.388 proyectos de entrenamiento, 4.799 de validación
-y 4.795 de test. Los grupos de resúmenes duplicados se mantienen juntos. El
-problema principal predice una de las 39 categorías L2. El control L1 entrena
-un clasificador para las seis raíces. Las cifras de la tabla son el macro-F1
-sobre los mismos 4.799 proyectos de validación. [Partición](docs/PARTICIONES.md)
-
-| Método | L2 · 39 categorías | L1 directo · 6 raíces |
-| --- | ---: | ---: |
-| Clase mayoritaria de entrenamiento | 0,0050 | 0,0938 |
-| TF-IDF + regresión logística | 0,3980 | 0,6333 |
-| Word2Vec + regresión logística | 0,3030 | 0,5644 |
-| DistilBERT congelado + regresión logística | 0,3001 | 0,5816 |
-| MLP con TF-IDF | 0,3947 | — |
-| MLP con Word2Vec | 0,3496 | — |
-| MLP con DistilBERT congelado | 0,3463 | — |
-| DistilBERT con ajuste fino | **0,4745** | **0,6673** |
-
-El guion indica que el repositorio carece de una ejecución publicada para esa
-combinación. La procedencia de las cifras está en los
-[manifiestos](results/runs/) y el [registro de los baselines](ESTADO_PROYECTO.md).
-
-**Representaciones y ajuste fino.** TF-IDF obtuvo el mejor macro-F1 entre
-las tres regresiones logísticas en ambos niveles. En L1, su ventaja frente
-al encoder congelado fue de +0,051722 (IC del 95 % de +0,030784 a +0,072553,
-bootstrap pareado con 4.793 grupos y 2.000 réplicas). El ajuste fino de
-DistilBERT obtuvo los mayores valores globales, con accuracy de 0,5893 en L2 y
-0,7147 en L1. El control L1 heredó los hiperparámetros elegidos en L2 y
-seleccionó la cuarta época por macro-F1 de validación.
-[Comparación pareada](https://github.com/100451488/cordis-h2020/pull/23#issuecomment-7454464825)
-· [Ejecución L2](results/runs/finetuning_run.json)
-· [Ejecución L1](results/runs/finetuning_l1_run.json)
-
-![Evolución del macro-F1 L2 en validación durante las cuatro épocas de las tres configuraciones de ajuste fino](results/figures/finetuning_l2_macro_f1_val.png)
-
-La curva usa el historial de las tres configuraciones publicado en el manifiesto L2. La configuración 2 alcanzó su máximo (0,4745) en la cuarta época. [Código de la figura](notebooks/02_representaciones_modelos.ipynb)
-
-**Metadatos y errores.** En la extensión L2, el macro-F1 fue 0,3986 con
-texto, 0,0635 con metadatos y 0,3893 al combinarlos. Para la diferencia
-«combinación menos texto», el IC del 95 % abarcó de −0,026882 a +0,008141.
-En la ejecución TF-IDF L2 de Darío, 1.252 de los 2.258 errores frente a la
-categoría principal (55,4 %) coincidieron con otra categoría anotada.
-[Comparación de modalidades](results/tables/extension_modality_comparison_val.csv)
-· [Desglose de errores](ESTADO_PROYECTO.md#errores-l2-y-categorías-alternativas)
-
-**Pendiente de cierre.** El evaluador de test para ambos niveles ya está
-integrado y probado con datos sintéticos. Queda acordar y registrar las
-configuraciones finales antes de abrir el test, generar las predicciones
-correspondientes y publicar sus métricas agregadas y análisis de errores.
-[Evaluador final](src/evaluate_test.py) · [PR #24](https://github.com/100451488/cordis-h2020/pull/24)
 
 ## Origen de la implementación
 
@@ -182,139 +483,6 @@ No mantienen versiones completas incompatibles.
 - 9–10 diciembre: informe y reproducción.
 - 11 diciembre: revisión y entrega.
 
-Según el enunciado, la entrega termina el 11 de diciembre de 2026
-a las 23:59. Comprobar cambios en Aula Global.
+Este calendario recoge los objetivos iniciales del equipo. Las fechas oficiales se consultan en Aula Global.
 
-Las fechas son objetivos, no trabajo ya realizado.
-Si hay retrasos, reducir búsquedas antes de mirar test, sin omitir
-requisitos básicos.
-
-## Contribuciones
-
-| Persona | Trabajo documentado | Evidencia |
-| --- | --- | --- |
-| Darío | Verificó la preparación y la partición común, contrastó predicciones por ID, ejecutó los controles L1 con regresión logística, integró la inferencia clásica y el evaluador consolidado de test, y redactó documentación común y clásica. | [Partición](docs/PARTICIONES.md) · [Controles L1](https://github.com/100451488/cordis-h2020/pull/23) · [Evaluación](https://github.com/100451488/cordis-h2020/pull/24) · [Clásicos](https://github.com/100451488/cordis-h2020/pull/32) · [Evaluador](https://github.com/100451488/cordis-h2020/pull/33) |
-| Sandra | Preparó el baseline (T05), TF-IDF + LR (T06), Word2Vec + LR (T07), el protocolo reproducible LR (un hilo, `tol=1e-6`, `max_iter=5000`) con verificación cruzada de huellas que resolvió `C=10`/`C=100`, el notebook 02 y revisiones con reproducción local (#1, #11, #23, #24) y de código (#17, #25, #26). | [Baseline](https://github.com/100451488/cordis-h2020/pull/5) · [TF-IDF](https://github.com/100451488/cordis-h2020/pull/6) · [Word2Vec](https://github.com/100451488/cordis-h2020/pull/8) · [Notebook 02](notebooks/02_representaciones_modelos.ipynb) |
-| Héctor | Implementó y documentó las ejecuciones MLP y de ajuste fino, entrenó el control directo L1 de DistilBERT y preparó los scripts de inferencia neuronal y cierre de reproducibilidad. | [MLP](https://github.com/100451488/cordis-h2020/pull/9) · [MLP contextual](https://github.com/100451488/cordis-h2020/pull/16) · [Ajuste fino L2](https://github.com/100451488/cordis-h2020/pull/17) · [Control L1](https://github.com/100451488/cordis-h2020/pull/25) · [Cierre](https://github.com/100451488/cordis-h2020/pull/26) · [Inferencia](https://github.com/100451488/cordis-h2020/pull/38) |
-| Luis | Realizó el EDA y EDA complementario (`train`), el contexto congelado con regresión logística (L1/L2) y su inferencia, la extensión multimodal, el cuaderno 04, la integración del README y revisiones de MLP (#9, #26). | [Exploración](https://github.com/100451488/cordis-h2020/pull/7) · [Contexto](https://github.com/100451488/cordis-h2020/pull/14) · [Extensión](https://github.com/100451488/cordis-h2020/pull/20) · [EDA extra](https://github.com/100451488/cordis-h2020/pull/31) · [Inferencia](https://github.com/100451488/cordis-h2020/pull/37) |
-
-Cada integrante debe poder defender también las decisiones comunes.
-
-## Reproducción de la fase 1
-
-Se ha ejecutado con Python 3.12.16 en el entorno conda cordis.
-Las versiones comprobadas de las bibliotecas están en requirements.txt.
-La instalación se ha comprobado en un entorno conda nuevo en Windows. También se ha regenerado y verificado la tabla en una carpeta temporal.
-
-1. Obtener projects.xlsx y SciVocCodes.xlsx por el canal del equipo.
-2. Colocarlos en data/raw/. No añadirlos a Git.
-3. Desde la raíz del proyecto, ejecutar:
-
-    python -m unittest discover -s tests -v
-    python -m src.phase1
-    python -m src.load_prepared
-    python tests/check_notebook.py
-
-src.phase1 genera los datos preparados y auditorías locales.
-src.load_prepared comprueba el manifiesto antes de cargar la tabla.
-La prueba del notebook lo ejecuta en memoria y no guarda sus salidas.
-
-Los archivos por proyecto se guardan en data/processed/, excluido de Git.
-Las tablas agregadas se guardan en results/tables/.
-
-## Modelos neuronales (PyTorch)
-
-Para ejecutar la red densa (`src/models.py`) y su batería de pruebas unitarias:
-
-```bash
-pip install torch pytest
-python -m pytest tests/test_mlp.py tests/test_mlp_review.py -v
-```
-
-La correspondencia entre las salidas `0–38` de la MLP y los códigos EuroSciVoc de nivel 2 se guarda en `results/tables/mlp_label_mapping.json`.
-
-## Análisis exploratorio (EDA sobre `train`)
-
-El análisis exploratorio se ha realizado exclusivamente sobre los `22.388` proyectos de `train` para no contaminar `val` ni `test`:
-
-- **Fuerte desbalanceo de clases:** en Nivel 1 (`6` raíces), `natural sciences` concentra el `39,16 %` (`8.768`), frente a `humanities` (`3,59 %`) y `agricultural sciences` (`2,02 %`). En Nivel 2 (`39` clases), el soporte va de `2.425` proyectos (`biological sciences`) a `6` (`other medical sciences`, con `6/2/1` en `train/val/test`). Esto justifica seleccionar los modelos por **macro-F1**.
-- **Longitud de `summary` y truncamiento:** mediana de `276` palabras (`366` tokens en DistilBERT); solo el `0,0849 %` en `train` (`19` proyectos) y `0,1250 %` en `val` (`6`) superan `max_length=512` tokens.
-- **Distribución temporal, geográfica y léxica:** el grueso de proyectos se inicia entre `2015` y `2021` (pico en `2019` con `3.388`), liderado por `UK`, `ES`, `DE`, `FR` e `IT`. Los términos más frecuentes sin *stopwords* (`project`, `new`, `research`, `based`, `development`) reflejan vocabulario transversal de convocatoria, motivo por el cual `max_df=0.5` en TF-IDF filtra términos poco discriminativos.
-
-![Distribución de clases Nivel 1 en train](results/figures/train_class_distribution_l1.png)
-![Distribución de clases Nivel 2 en train](results/figures/train_class_distribution_l2.png)
-![Distribución temporal de proyectos en train](results/figures/train_projects_by_year.png)
-![Top 15 países coordinadores en train](results/figures/train_top_countries.png)
-![Top 25 términos frecuentes en train](results/figures/train_top_terms.png)
-
-## Comparativa de modelos y extensión multimodal (validación)
-
-Bajo la partición común (`train=22.388`, `val=4.799`, `test=4.795` reservado):
-
-- **Representaciones y modelos:** en Nivel 2 lideran `DistilBERT Fine-tuning` (`0,4745` macro-F1, `0,5893` accuracy), seguido de `TF-IDF + LR` (`0,3980`) y `MLP + TF-IDF` (`0,3947`). En representaciones densas (`Word2Vec` y `DistilBERT` congelado), la MLP no lineal mejora claramente sobre la Regresión Logística (`0,3657` con Word2Vec 200d — `0,3496` con 300d — y `0,3463` frente a `0,3030` y `0,3001`). En Nivel 1 directo, `DistilBERT Fine-tuning` alcanza `0,6673` frente a `0,6333` de `TF-IDF + LR`.
-- **Extensión multimodal:** usando `TF-IDF (1–2)` y metadatos limpios (`totalCost`, `ecMaxContribution` con `log1p`, duración, `coordinatorCountry`, países únicos en `countryContr` incluyendo contribución cero y `fundingScheme`, imputados y escalados solo con `train`), **solo texto** obtiene `0,3986` macro-F1, **solo metadatos** `0,0635` y la **combinación** `0,3893` (IC 95 % por grupos de `combinación - texto`: `[−0,026882, +0,008141]`). Los metadatos aportan señal débil sobre el baseline (`0,0050`), pero al concatenarse con TF-IDF añaden ruido administrativo y no mejoran al texto; además, las asociaciones estadísticas con país o presupuesto no implican causalidad.
-- **Evaluación final en `test`:** ejecutada tras cerrar el acuerdo #27 (`1a5689e`) sobre los `4.795` proyectos de `test` con `src/run_final_test_evaluation.py` ([manifiesto final](results/runs/test_evaluation_run.json)).
-- **Documentación detallada de apoyo:** [Metodología común](docs/METODOLOGIA_COMUN.md) · [Informe de modelos clásicos](docs/INFORME_MODELOS_CLASICOS.md) · [Evaluación final](docs/EVALUACION_FINAL.md) · [Reproducción y preflight](docs/REPRODUCCION.md).
-
-![Comparativa de modelos en validación L1 y L2](results/figures/validation_models_comparison.png)
-![Extensión multimodal en validación](results/figures/extension_modality_comparison_val.png)
-![Mejores y peores clases en validación con DistilBERT](results/figures/finetuning_l2_per_class_val.png)
-
-## Evaluación final en `test` (`4.795` proyectos)
-
-### Resultados en Nivel 2 (39 categorías) y Nivel 1 directo (6 raíces)
-
-| Modelo L2 (`39` clases) | Macro-F1 | Accuracy |
-| --- | ---: | ---: |
-| **DistilBERT fine-tuning** (`finetuning_l2`) | **0,4589** | **0,5796** |
-| **TF-IDF + LR** (`tfidf_lr_l2` / `extension_text_l2`) | **0,4148** | **0,5320** |
-| **Extensión: Texto + metadatos** (`extension_combined_l2`) | **0,4098** | **0,5285** |
-| **TF-IDF + MLP** (`mlp_tfidf_l2`) | **0,3897** | **0,4953** |
-| **Word2Vec + MLP** (`mlp_w2v_l2`, 200d) | **0,3490** | **0,4655** |
-| **DistilBERT congelado + MLP** (`mlp_context_l2`) | **0,3286** | **0,4453** |
-| **Word2Vec + LR** (`w2v_lr_l2`) | **0,3052** | **0,4503** |
-| **DistilBERT congelado + LR** (`context_lr_l2`) | **0,3037** | **0,4548** |
-| **Extensión: Solo metadatos** (`extension_metadata_l2`) | **0,0536** | **0,1798** |
-| **Baseline mayoritario** (`baseline_l2`) | **0,0050** | **0,1084** |
-
-| Modelo L1 directo (`6` raíces) | Macro-F1 | Accuracy |
-| --- | ---: | ---: |
-| **DistilBERT fine-tuning** (`finetuning_l1`) | **0,6775** | **0,7176** |
-| **TF-IDF + LR** (`tfidf_lr_l1`) | **0,6380** | **0,6809** |
-| **Word2Vec + LR** (`w2v_lr_l1`) | **0,5711** | **0,6425** |
-| **DistilBERT congelado + LR** (`context_lr_l1`) | **0,5544** | **0,6279** |
-| **Baseline mayoritario** (`baseline_l1`) | **0,0938** | **0,3914** |
-
-### Comparaciones pareadas (bootstrap por grupos, `4.793` grupos, `2.000` réplicas, `seed=42`)
-
-| Comparación | $\Delta$ Macro-F1 | IC 95 % | Conclusión |
-| --- | ---: | --- | --- |
-| `finetuning_l2` − `extension_text_l2` (TF-IDF + LR) | `+0,0442` | `[+0,0170, +0,0675]` | Mejora estadísticamente significativa |
-| `finetuning_l1` − `tfidf_lr_l1` | `+0,0396` | `[+0,0204, +0,0585]` | Mejora estadísticamente significativa |
-| `extension_combined_l2` − `extension_text_l2` | `−0,0049` | `[−0,0265, +0,0164]` | Incluye cero; sin evidencia de mejora |
-
-### Análisis de errores e incertidumbre en `test`
-
-- **Etiquetas alternativas:** de los `4.795` proyectos de `test`, `3.259` tienen múltiples categorías EuroSciVoc L2 anotadas. En `finetuning_l2` (`2.779` aciertos oficiales, `2.016` errores), **`1.089` errores (`54,02 %`) predicen otra categoría L2 válida anotada en ese mismo proyecto**; contando cualquier etiqueta anotada del proyecto, la coincidencia alcanza el **`80,67 %`** (`results/tables/finetuning_l2_test_alternative_labels.csv`).
-- **Confusiones principales:** se concentran entre áreas fronterizas o interdisciplinares (`biological sciences` → `basic medicine` con `39` errores; `computer and information sciences` → `electrical/electronic/information engineering` con `37`; `basic medicine` → `clinical medicine` con `26`; `environmental engineering` → `chemical sciences` con `23`).
-- **Clases minoritarias:** en `test`, las clases `41` (`other medical sciences`, soporte `1`), `71` (`environmental biotechnology`, soporte `4`) y `79` (`agricultural biotechnology`, soporte `5`) obtienen F1 `0,0000`, reflejando alta incertidumbre por soporte mínimo; en contraste, `medical biotechnology` (`0,7273`), `clinical medicine` (`0,6756`), `mathematics` (`0,6618`) y `social geography` (`0,6613`) superan `0,66` F1.
-
-![Evaluación final en test L1 y L2](results/figures/test_models_comparison.png)
-![Extensión multimodal en test](results/figures/test_extension_comparison.png)
-
-### Regeneración automática de tablas, figuras y verificación de contexto
-
-```bash
-python -m src.report_artifacts
-python -m src.infer_context_test --partition val
-```
-
-Los cuadernos integrados del proyecto son `notebooks/01_datos.ipynb`, `notebooks/02_representaciones_modelos.ipynb`, `notebooks/03_finetuning.ipynb` y `notebooks/04_evaluacion_extension.ipynb`.
-
-## Reconocimiento de fuentes y asistencia de IA
-
-- **Implementación inicial (Fase 1):** asistencia de Codex revisada, ejecutada y validada sobre datos reales por Darío y el equipo (PR #1).
-- **Sandra:** utilizó **Claude** como apoyo en la implementación de T05–T07, el cuaderno 02 y la preparación de revisiones.
-- **Luis:** utilizó **Antigravity (Gemini)** como apoyo en la implementación del EDA, contexto congelado, extensión, cuaderno 04, revisión de MLP e integración documental.
-- **Darío:** utilizó **ChatGPT** como apoyo en la redacción de documentación y seguimiento.
-- **Héctor:** pendiente de registrar su herramienta de apoyo al cierre final.
+</details>
